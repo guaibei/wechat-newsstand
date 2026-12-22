@@ -64,14 +64,15 @@
 ## Quick Install
 
 > [!IMPORTANT]
-> **Pre-Setup Checklist (Complete First — Otherwise the Sidebar Opens Empty)**
+> **Pre-Setup Checklist (Complete First — Otherwise the Sidebar Opens Empty or Misses Private Plans)**
 >
-> This plugin is strictly a **read-only UI & schedule-board layer** (zero WeChat decryption/protocol code). Before installing for daily use, complete these prerequisites:
+> This plugin is strictly a **read-only UI & schedule-board layer** (zero WeChat decryption/protocol code). To get the full automated experience, complete these steps:
 > - [ ] **1. Runtime**: Install **Node.js >= 22.5** (`node -v` to verify) + **Antigravity** desktop (or another host supporting MCP Apps `SEP-1865`)
 > - [ ] **2. Upstream read-only digest setup (required for live group reports)**: Follow [`Andrew-liu/wechat-summary`](https://github.com/Andrew-liu/wechat-summary) to set up your local read-only environment (Python deps + your **list of watched group chats**; you may need to restart/re-login PC WeChat once only during initial setup, major WeChat upgrades, or account switches)
 > - [ ] **3. First `report.json` generated**: Confirm at least one `report.json` exists under `~/Documents/wechat-summary/` (or your custom `WECHAT_SUMMARY_ROOT`)
-> - [ ] **4. Optional 1-on-1 private chat plans**: Prepare `WECHAT_DECRYPT_DIR` (default `~/.wechat-report/wechat-decrypt`) and Python if you want automatic 1-on-1 appointment detection; group digests and manual schedules work without it
-> - [ ] **5. Optional auto-runs**: After installing, configure daily/weekly schedules via [`examples/automations/`](./examples/automations/) or `/schedule` with your own group names and timezone
+> - [ ] **4. 1-on-1 appointment detection (strongly recommended)**: Configure `WECHAT_DECRYPT_DIR` (default `~/.wechat-report/wechat-decrypt`) and Python so private-chat meetups/PRs/deadlines are detected and merged onto the right board (group digests and manual schedules still work without it)
+> - [ ] **5. Scheduled auto-runs (strongly recommended)**: After installing, configure daily/weekly schedules via [`examples/automations/`](./examples/automations/) or `/schedule` with your own group names and timezone for hands-free nightly updates
+> - [ ] **6. Instant refresh on open**: **Every time you open the panel, it automatically syncs** newly generated/updated `report.json` files and schedules locally (zero LLM cost). To immediately pull brand-new WeChat messages and re-scan 1-on-1 plans, click **`出日报`** / **`出周报`** in the top-right bar!
 >
 > *Just want to try the UI first? Open the **[Live Interactive Demo](https://guaibei.github.io/wechat-newsstand/)**—zero pre-setup needed.*
 
@@ -137,8 +138,10 @@ Run `.\scripts\install.ps1` (Windows) or `bash ./scripts/install.sh` (macOS / Li
    - *Note*: `examples/demo-data.json` is the bundled format for the static browser demo, not a bare `report.json` file.
 2. In Antigravity chat, click one of the built-in `suggestedPrompts` or ask the agent to run **`sync_reports_and_schedules`**.
 
-### 4. Daily Controls (Three-Pane Board)
+### 4. Daily Controls & Instant Refresh on Open
 
+- **Auto-sync on open (zero LLM tokens)**: Every time you open the panel (or click **`刷新`**), it automatically scans `WECHAT_SUMMARY_ROOT` for new/updated `report.json` files, deduplicates deadlines into SQLite, and syncs `~/.wechat-report/schedules.md`.
+- **One-click instant update (pull brand-new messages + 1-on-1 plans)**: Top-right buttons **`出日报`** / **`出周报`** ask the agent to refresh the local WeChat mirror, generate a fresh 5-minute digest, and re-scan 1-on-1 appointments straight into the right board.
 - **Left pane (`历期速览`)**: Filter by `全部 / 日报 / 周报` and switch issues without reloading.
 - **Center pane (5-min digest)**: One-liner overview, pending `待我跟进` items, `本期核心重点` (plus a daily summary table on weekly issues), keyword search, group dropdown filter, and top-right **`字号 中 / 大 / 特大`** font-size toggle.
 - **Right pane (`日程 & 约定`)**: Blue pills for group deadlines, soft-lavender **`私聊 · Name`** pills for 1-on-1 plans (private chats never leak into group digests), countdown highlights, checkboxes, `+ 新增` / edit / delete synced to `newsstand.db` + `~/.wechat-report/schedules.md`, and **`导出日历`** (writes `wechat_schedules.ics` for Apple/Google/Outlook Calendar).

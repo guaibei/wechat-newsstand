@@ -1,0 +1,14 @@
+{
+  "builtin": "schedule",
+  "args": [
+    "CRON_TZ=Asia/Shanghai 0 0 * * *",
+    "--reuse-conversation",
+    "agentapi",
+    "new-conversation",
+    "--",
+    "请按 wechat-newsstand 技能的 5 分钟极简标准执行每日零点微信日报与私聊日程巡检：\n1. 刷新本地只读微信库并准备昨日关注群日报素材（wechat_summary.py refresh & prepare --period daily）。\n2. 严控字数与去噪：过滤本人已回复办结事项与纯水群闲聊，topics 限 1~4 条，相对日期换算为精确 YYYY-MM-DD，完成 validate 与 render。\n3. 调用 wechat-newsstand 的 sync_reports_and_schedules 同步日报与群日程。\n4. 调用 get_private_chats 扫描昨日 1 对 1 私聊，仅提取明确日期约定、见面/出行/会议安排与未完结承诺（跳过闲聊与已办结项），通过 manage_schedule(action='add', source_group='私聊 · 对方名字') 写入右侧日程看板。\n5. 在会话输出 1 分钟速览，提示前往左侧「微信日报与日程」查看与勾选。"
+  ],
+  "restart_policy": "always",
+  "display_name": "微信常用群每日日报",
+  "description": "每天 00:00 自动生成 5 分钟极简微信日报，并同步扫描 1 对 1 私聊日程写入左侧常驻看板。"
+}

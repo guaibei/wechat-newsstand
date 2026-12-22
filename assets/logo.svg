@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Zero-black Poteto Morandi newspaper + schedule emblem (~10% safe margin) -->
+  <rect x="12" y="12" width="104" height="104" rx="24" fill="#F8F9FB" stroke="#CFD6E3" stroke-width="3"/>
+  <!-- Soft white paper sheet -->
+  <rect x="24" y="23" width="76" height="82" rx="12" fill="#FFFFFF" stroke="#2C313A" stroke-width="2.6"/>
+  <!-- Warm cream masthead strip -->
+  <rect x="33" y="32" width="58" height="12" rx="4" fill="#FDF2F3" stroke="#C97A84" stroke-width="2"/>
+  <line x1="41" y1="38" x2="83" y2="38" stroke="#B55868" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- Handwritten-feel headline & minimalist lines -->
+  <line x1="34" y1="54" x2="66" y2="54" stroke="#2C313A" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="34" y1="64" x2="62" y2="64" stroke="#4E86B5" stroke-width="2.6" stroke-linecap="round"/>
+  <line x1="34" y1="73" x2="58" y2="73" stroke="#8B94A3" stroke-width="2.4" stroke-linecap="round"/>
+  <line x1="34" y1="82" x2="55" y2="82" stroke="#8B94A3" stroke-width="2.4" stroke-linecap="round"/>
+  <!-- Right pastel highlight card -->
+  <rect x="72" y="51" width="19" height="19" rx="5" fill="#EEF5FC" stroke="#4E86B5" stroke-width="2"/>
+  <path d="M77 60.5l3 3 6-6" fill="none" stroke="#4E86B5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Sage-green schedule clock badge -->
+  <circle cx="94" cy="92" r="18" fill="#EDF7F1" stroke="#4C9A6E" stroke-width="2.8"/>
+  <path d="M94 83.5v8.8l6 3.6" fill="none" stroke="#4C9A6E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

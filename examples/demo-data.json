@@ -1,0 +1,248 @@
+{
+  "repoUrl": "https://github.com/guaibei/wechat-newsstand",
+  "reports": [
+    {
+      "id": "demo-daily-01",
+      "title": "关注群（5 群）｜极简日报",
+      "period": "daily",
+      "periodLabel": "日报",
+      "rangeText": "2026-12-21",
+      "slug": "daily-demo",
+      "chatCount": 5,
+      "oneLiner": "星屿 App v1.4 完成打包并敲定本周灰度，学院发布春季助研填报截止通知，另在私聊中敲定了 PR 评审与周末球局。",
+      "detail": {
+        "meta": {
+          "title": "关注群（5 群）｜极简日报",
+          "window": {
+            "period": "daily",
+            "label": "日报",
+            "range_text": "2026-12-21（周一）"
+          },
+          "chats": [
+            { "name": "星屿产品研发群" },
+            { "name": "2026 硕博生活通知群" },
+            { "name": "AI 开源读书会" },
+            { "name": "独立开发互助小队" },
+            { "name": "周末羽毛球 & 咖啡局" }
+          ]
+        },
+        "semantic": {
+          "one_liner": "星屿 App v1.4 完成打包并敲定本周灰度，学院发布春季助研填报截止通知，另在私聊中敲定了 PR 评审与周末球局。",
+          "for_me": [
+            {
+              "chat_name": "星屿产品研发群",
+              "title": "确认 v1.4 引导页配色稿并合并 release 分支",
+              "action": "核对林澈提交的交互修复 PR 后触发灰度构建"
+            },
+            {
+              "chat_name": "2026 硕博生活通知群",
+              "title": "春季科研助研岗位线上填报（即将截止）",
+              "action": "登录综合服务系统提交申请并确认导师审批状态"
+            }
+          ],
+          "topics": [
+            {
+              "chat_name": "星屿产品研发群",
+              "tags": ["版本发布", "客户端"],
+              "title": "v1.4 灰度方案敲定：离线缓存上线，首屏白屏问题已定位",
+              "summary": "研发团队完成 v1.4 候选包自测，确认白屏由本地字体懒加载阻塞引起，改用内联预加载后首屏降至 180ms。",
+              "points": [
+                "林澈正在补最后 2 处窄屏交互边界，修完后直接提 PR",
+                "灰度包先面向 20% 种子用户放量，无异常则下周一全量"
+              ]
+            },
+            {
+              "chat_name": "2026 硕博生活通知群",
+              "tags": ["学院通知", "DDL"],
+              "title": "春季科研助研岗位开放申请，新版门禁卡下月集中换发",
+              "summary": "教务老师同步了春季助研名额与系统填报截止时间，同时提醒实验楼下月启用新版门禁卡，旧卡月底停用。",
+              "points": [
+                "助研申请需在截止前完成系统提交与导师线上签字",
+                "门禁卡换发按课题组统一登记，后续等班长发收集表"
+              ]
+            },
+            {
+              "chat_name": "AI 开源读书会",
+              "tags": ["MCP Apps", "分享会"],
+              "title": "本期共读 MCP Apps 协议，确定下周末实战复盘议题",
+              "summary": "群内集中讨论了 SEP-1865 单文件自包含 UI 的 CSP 边界与本地 SQLite 持久化方案，投票选出“零黑底轻阅读工具”作为实战案例。",
+              "points": [
+                "下周线上分享会聚焦：如何用 300 行代码写出常驻侧栏 MCP App"
+              ]
+            }
+          ],
+          "links": [
+            {
+              "title": "MCP Apps 官方规范与 SDK（modelcontextprotocol/ext-apps）",
+              "url": "https://github.com/modelcontextprotocol/ext-apps",
+              "note": "AI 开源读书会共享，常驻侧栏与内嵌交互面板标准参考"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "demo-weekly-01",
+      "title": "关注群（5 群）｜极简周报",
+      "period": "weekly",
+      "periodLabel": "周报",
+      "rangeText": "上周汇总",
+      "slug": "weekly-demo",
+      "chatCount": 5,
+      "oneLiner": "本周完成星屿 v1.4 核心研发与离线性能优化，读书会跑通 MCP App 最小原型，下周重点盯助研填报截止与灰度上线。",
+      "detail": {
+        "meta": {
+          "title": "关注群（5 群）｜极简周报",
+          "window": {
+            "period": "weekly",
+            "label": "周报",
+            "range_text": "过去 7 天汇总"
+          },
+          "chats": [
+            { "name": "星屿产品研发群" },
+            { "name": "2026 硕博生活通知群" },
+            { "name": "AI 开源读书会" },
+            { "name": "独立开发互助小队" },
+            { "name": "周末羽毛球 & 咖啡局" }
+          ]
+        },
+        "semantic": {
+          "one_liner": "本周完成星屿 v1.4 核心研发与离线性能优化，读书会跑通 MCP App 最小原型，下周重点盯助研填报截止与灰度上线。",
+          "for_me": [
+            {
+              "chat_name": "2026 硕博生活通知群",
+              "title": "春季科研助研岗位填报即将截止",
+              "action": "务必在截止前提交系统表单并提醒导师确认"
+            }
+          ],
+          "daily": [
+            { "date": "周一", "headline": "星屿 v1.4 冻结需求范围，确定优先解决首屏加载与离线缓存。" },
+            { "date": "周二", "headline": "独立开发小队交流开源增长经验，总结出“在线 Demo 先行”转化策略。" },
+            { "date": "周三", "headline": "AI 开源读书会完成 MCP Apps 协议导读，选定周末实战主题。" },
+            { "date": "周四", "headline": "学院发布春季助研申请与实验楼门禁换卡两项通知。" },
+            { "date": "周五", "headline": "星屿 v1.4 候选包打包通过，约好下周初合入最后交互 PR 后灰度。" }
+          ],
+          "topics": [
+            {
+              "chat_name": "星屿产品研发群",
+              "tags": ["周度主线", "v1.4"],
+              "title": "从需求冻结到候选包落地，性能与离线体验双达标",
+              "summary": "整周围绕首屏白屏和弱网缓存推进，已全部通过内部回归，只剩 1 个边缘交互 PR 待审。",
+              "points": [
+                "字体内联后冷启动首屏渲染时间从 1.2s 降至 180ms",
+                "下周灰度观察 48 小时无回滚即全量发布"
+              ]
+            },
+            {
+              "chat_name": "独立开发互助小队",
+              "tags": ["开源", "增长"],
+              "title": "审美驱动型小工具冷启动共识：先让用户点开就能玩",
+              "summary": "多位作者复盘 GitHub 获星经验，普遍认为静态 GitHub Pages 互动 Demo 搭配极简 README 是最高效的冷启动组合。"
+            }
+          ],
+          "links": [
+            {
+              "title": "WeChat Newsstand 开源仓库",
+              "url": "https://github.com/guaibei/wechat-newsstand",
+              "note": "本项目源码与一键安装指南"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "schedules": [
+    {
+      "id": 1,
+      "title": "春季科研助研岗位线上填报截止",
+      "kind": "deadline",
+      "priority": "high",
+      "status": "pending",
+      "relative_days": 2,
+      "due_hour": 17,
+      "due_minute": 0,
+      "show_time": true,
+      "owner": "我",
+      "source_group": "2026 硕博生活通知群",
+      "notes": "需在系统提交并确认导师线上签字"
+    },
+    {
+      "id": 2,
+      "title": "评审并合并林澈提交的 v1.4 交互修复 PR",
+      "kind": "deadline",
+      "priority": "high",
+      "status": "pending",
+      "relative_days": 3,
+      "due_hour": 20,
+      "due_minute": 0,
+      "show_time": false,
+      "owner": "林澈 / 我",
+      "source_group": "私聊 · 林澈",
+      "notes": "私聊约定周中修完窄屏细节后提 PR，合入后即可发灰度包"
+    },
+    {
+      "id": 3,
+      "title": "和阿泽打羽毛球 + 喝手冲咖啡",
+      "kind": "event",
+      "priority": "medium",
+      "status": "pending",
+      "relative_days": 5,
+      "due_hour": 15,
+      "due_minute": 0,
+      "show_time": true,
+      "owner": "阿泽 / 我",
+      "source_group": "私聊 · 阿泽",
+      "notes": "私聊约好体育馆 4 号场，记得带拍子和新球"
+    },
+    {
+      "id": 4,
+      "title": "AI 开源读书会：MCP App 常驻侧栏实战分享",
+      "kind": "event",
+      "priority": "medium",
+      "status": "pending",
+      "relative_days": 9,
+      "due_hour": 20,
+      "due_minute": 0,
+      "show_time": true,
+      "owner": "我",
+      "source_group": "AI 开源读书会",
+      "notes": "演示极简手写风 UI 与本地 SQLite 日程闭环"
+    },
+    {
+      "id": 5,
+      "title": "确认下月独立开发线下黑客松组队行程",
+      "kind": "todo",
+      "priority": "medium",
+      "status": "pending",
+      "due_at": null,
+      "due_display": "下月初待定",
+      "owner": "沈知意 / 我",
+      "source_group": "私聊 · 沈知意",
+      "notes": "待对方确认具体场地与日期后再订高铁票"
+    },
+    {
+      "id": 6,
+      "title": "留意实验楼新版门禁卡统一换发收集表",
+      "kind": "todo",
+      "priority": "low",
+      "status": "pending",
+      "due_at": null,
+      "due_display": "等班长通知",
+      "owner": "我",
+      "source_group": "2026 硕博生活通知群",
+      "notes": "旧门禁卡将于月底停用"
+    },
+    {
+      "id": 7,
+      "title": "给许念发送开题报告排版参考模板",
+      "kind": "todo",
+      "priority": "low",
+      "status": "done",
+      "due_at": null,
+      "due_display": "已完成",
+      "owner": "我",
+      "source_group": "私聊 · 许念",
+      "notes": "已在私聊发出压缩包，自动归档至已完成"
+    }
+  ]
+}

@@ -14,6 +14,10 @@
     &nbsp;·&nbsp;
     <a href="#quick-install">Quick Install</a>
     &nbsp;·&nbsp;
+    <a href="#user-guide-step-by-step">User Guide</a>
+    &nbsp;·&nbsp;
+    <a href="#faq">FAQ</a>
+    &nbsp;·&nbsp;
     <a href="#privacy--compliance">Privacy &amp; Compliance</a>
   </p>
   <p>
@@ -95,6 +99,108 @@ npm run build:demo   # Build standalone GitHub Pages demo (docs/index.html)
 | `WECHAT_NEWSSTAND_OWNER` | `我` | Default owner label for personal action items |
 | `WECHAT_DECRYPT_DIR` | `~/.wechat-report/wechat-decrypt` | Optional path to user's local read-only SQLite mirror |
 | `WECHAT_DECRYPT_PYTHON` | Auto-detected `.venv` / system Python | Optional Python binary for `read_private_chats.py` |
+
+---
+
+## User Guide (Step-by-Step)
+
+### 1. Understand the Two Layers
+
+| Component | Role | Required? | Notes |
+| --- | --- | :---: | --- |
+| **WeChat Newsstand** (this repo) | Persistent Antigravity MCP App UI + SQLite schedule board + minimalist digest workflow (`SKILL.md`) | **Yes** | Strictly read-only UI layer; ships zero WeChat decryption or protocol code |
+| **`Andrew-liu/wechat-summary`** (upstream) | Generates local `report.json` digests into `~/Documents/wechat-summary/` | **Yes (for live group digests)** | Use the live browser demo if you only want to preview the UI |
+| **Local read-only SQLite mirror** (`WECHAT_DECRYPT_DIR`) | Enables optional 1-on-1 private chat commitment scanning via `read_private_chats.py` | **Optional** | Group digests, manual schedules, and `.ics` export work without it |
+
+### 2. Install & Enable (and When to Restart)
+
+Run `.\scripts\install.ps1` (Windows) or `bash ./scripts/install.sh` (macOS / Linux) to copy the plugin into `~/.gemini/config/plugins/wechat-newsstand`, then open Antigravity → **Plugins** → enable **`wechat-newsstand`**.
+
+- **Do I need to restart WeChat?** **No** for daily use—leave WeChat minimized to the system tray. Only upstream `wechat-summary` / `wechat-decrypt` initial setup (or major WeChat client upgrades / account switches) may require restarting or re-logging into PC WeChat once per upstream docs.
+- **Do I need to restart Antigravity?** If **「微信日报与日程」** does not appear immediately in the left sidebar or side-pane `+` menu after enabling the plugin, **reload or restart Antigravity once**.
+
+### 3. Connect Your First Report
+
+1. Generate at least one `report.json` via upstream `wechat-summary` under `~/Documents/wechat-summary/` (max nesting depth: 5; override with `WECHAT_SUMMARY_ROOT`).
+   - *Note*: `examples/demo-data.json` is the bundled format for the static browser demo, not a bare `report.json` file.
+2. In Antigravity chat, click one of the built-in `suggestedPrompts` or ask the agent to run **`sync_reports_and_schedules`**.
+
+### 4. Daily Controls (Three-Pane Board)
+
+- **Left pane (`历期速览`)**: Filter by `全部 / 日报 / 周报` and switch issues without reloading.
+- **Center pane (5-min digest)**: One-liner overview, pending `待我跟进` items, `本期核心重点` (plus a daily summary table on weekly issues), keyword search, group dropdown filter, and top-right **`字号 中 / 大 / 特大`** font-size toggle.
+- **Right pane (`日程 & 约定`)**: Blue pills for group deadlines, soft-lavender **`私聊 · Name`** pills for 1-on-1 plans (private chats never leak into group digests), countdown highlights, checkboxes, `+ 新增` / edit / delete synced to `newsstand.db` + `~/.wechat-report/schedules.md`, and **`导出日历`** (writes `wechat_schedules.ics` for Apple/Google/Outlook Calendar).
+
+### 5. Automated Daily & Weekly Runs
+
+Ready-to-customize Antigravity automation templates live in [`examples/automations/`](./examples/automations/):
+- [`daily-automation.example.json`](./examples/automations/daily-automation.example.json) — daily at `00:00` (`CRON_TZ=Asia/Shanghai`)
+- [`weekly-automation.example.json`](./examples/automations/weekly-automation.example.json) — every Monday at `00:05`
+
+Or create a schedule directly in Antigravity with `/schedule`. Your machine must be awake at trigger time; if it was asleep, ask the agent to backfill yesterday's digest when you return.
+
+### 6. Using with Other MCP Apps Hosts
+
+```json
+{
+  "mcpServers": {
+    "wechat-newsstand": {
+      "command": "node",
+      "args": [
+        "/abs/path/to/wechat-newsstand/src/server.mjs",
+        "--data-dir=/abs/path/to/wechat-newsstand-data"
+      ],
+      "env": {
+        "WECHAT_SUMMARY_ROOT": "/abs/path/to/Documents/wechat-summary",
+        "WECHAT_NEWSSTAND_SCHEDULES_MD": "/abs/path/to/.wechat-report/schedules.md",
+        "WECHAT_DECRYPT_DIR": "/abs/path/to/.wechat-report/wechat-decrypt"
+      }
+    }
+  }
+}
+```
+
+### 7. Update & Uninstall
+
+- **Update**: `git pull` and re-run `install.ps1` / `install.sh` (preserves `newsstand.db` and `schedules.md`).
+- **Uninstall**: Disable/remove **`wechat-newsstand`** in Antigravity Plugins and delete `~/.gemini/config/plugins/wechat-newsstand`.
+
+---
+
+## FAQ
+
+- **Q: Do I need to restart WeChat?**
+  No during normal operation—WeChat can stay minimized to the tray with notifications off and no phone connected. You may only need to restart/re-login PC WeChat during upstream `wechat-summary` / `wechat-decrypt` initial setup or after a WeChat client upgrade/account switch.
+- **Q: The sidebar entry is missing after installation.**
+  Confirm `wechat-newsstand` is enabled in **Plugins**, then reload or restart Antigravity once. Also verify `plugin.json`, `mcp_config.json`, and `dist/app.html` exist in `~/.gemini/config/plugins/wechat-newsstand`.
+- **Q: The panel stays stuck on loading or shows a blank screen.**
+  Verify `dist/app.html` exists (run `npm install && npm run build:ui` if missing) and `node -v` is `>= 22.5.0`. After UI rebuilds, switching away and reopening the panel loads the new bundle without restarting Antigravity.
+- **Q: Error `Cannot find module 'node:sqlite'`.**
+  Upgrade to **Node.js >= 22.5.0**. If you use `nvm` / `fnm` / `volta`, make sure the default `node` visible to Antigravity GUI is `>= 22.5.0`.
+- **Q: The board opens empty (`0` reports).**
+  Check that valid `report.json` files exist within 5 directory levels under `WECHAT_SUMMARY_ROOT` (default `~/Documents/wechat-summary`), then invoke `sync_reports_and_schedules`.
+- **Q: Why aren't 1-on-1 private chat plans showing up?**
+  Private-chat extraction is optional and requires `WECHAT_DECRYPT_DIR` (with `contacts`/`db`/`message`/`query` modules), Python (auto-detects `.venv`, or set `WECHAT_DECRYPT_PYTHON`), and running `get_private_chats`. Casual chatter and resolved/past events are filtered out automatically.
+- **Q: Already-resolved items still appear.**
+  Reports created under [`skills/wechat-newsstand/SKILL.md`](./skills/wechat-newsstand/SKILL.md) filter resolved items automatically. For older reports or edge cases, check them off or delete them in the right pane (`schedules.md` updates immediately).
+- **Q: Fonts look different offline.**
+  `Shantell Sans` is bundled inline; `Xiaolai` / `LXGW WenKai` load from `cdn.jsdelivr.net` and gracefully fall back to system fonts when offline.
+- **Q: Where is my data stored? Will updating wipe it?**
+  `newsstand.db` (WAL mode) and `wechat_schedules.ics` live under `--data-dir` (`${PLUGIN_DATA}` in Antigravity), and the Markdown ledger defaults to `~/.wechat-report/schedules.md`. Re-running the installer does not erase your data.
+- **Q: Does it risk account bans or support WeCom (企业微信)?**
+  This repository never injects into WeChat, never automates UI clicks, and uses no unofficial protocol. It currently targets personal WeChat local read-only workflows only (no WeCom support).
+
+---
+
+## MCP Tools
+
+| Tool | Audience | Purpose |
+| --- | --- | --- |
+| `open_newsstand` | Sidebar / Model | Open the persistent left-sidebar / side-pane interactive board |
+| `sync_reports_and_schedules` | Model | Scan new `report.json` digests and deduplicate deadlines into SQLite + `schedules.md` |
+| `manage_schedule` | Model | Query, add, update, toggle, or delete schedules & deadlines |
+| `get_private_chats` | Model | Read-only 1-on-1 private chat scan inside a date window (excludes groups/official accounts) |
+| `ui_*` | App internal | In-panel issue switching, toggles, CRUD edits, and `.ics` export |
 
 ---
 

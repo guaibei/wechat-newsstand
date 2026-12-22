@@ -14,7 +14,9 @@
     &nbsp;·&nbsp;
     <a href="#快速安装">快速安装</a>
     &nbsp;·&nbsp;
-    <a href="#配合定时任务全自动运行">零点自动巡检</a>
+    <a href="#使用说明书从零跑通">使用说明书</a>
+    &nbsp;·&nbsp;
+    <a href="#常见问题-faq">常见问题 FAQ</a>
     &nbsp;·&nbsp;
     <a href="#隐私与合规声明">隐私与合规</a>
   </p>
@@ -144,12 +146,137 @@ npm run build:demo   # 重新打包静态互动预览页 docs/index.html
 
 ---
 
-## 配合定时任务全自动运行
+## 使用说明书（从零跑通）
 
-插件内置了极简日报撰写与私聊日程抓取技能 [`skills/wechat-newsstand/SKILL.md`](./skills/wechat-newsstand/SKILL.md)，同时在 [`examples/automations/`](./examples/automations/) 提供了开箱即用的 Antigravity 定时自动化模板：
+### 1. 先分清「两层」关系（决定你要配哪些东西）
 
-- **每日零点日报**（[`daily-automation.example.json`](./examples/automations/daily-automation.example.json)）：每天 `00:00` 自动刷新本地只读库 → 生成 5 分钟极简日报 → 扫描昨日 1 对 1 私聊约定 → 同步写入右侧日程看板。
-- **每周零点周报**（[`weekly-automation.example.json`](./examples/automations/weekly-automation.example.json)）：每周一 `00:05` 自动汇总整周主线与每日速览，并对过去 7 天私聊约定查漏补缺。
+| 组件 | 作用 | 是否必需 | 备注 |
+| --- | --- | :---: | --- |
+| **WeChat Newsstand**（本仓库） | Antigravity 常驻侧栏阅读器 + SQLite 日程看板 + 极简日报写作规范（`SKILL.md`） | **必需** | 纯只读，不接触微信进程，不含任何解密或协议代码 |
+| **`Andrew-liu/wechat-summary`**（上游） | 把本机微信群消息总结并产出 `report.json` 到 `~/Documents/wechat-summary/` | **接真实群日报时必需** | 若只想体验界面，可直接打开在线 Demo |
+| **本地只读库目录**（`WECHAT_DECRYPT_DIR`） | 供 `read_private_chats.py` 只读扫描 1 对 1 私聊约定 | **可选** | 不配置也能正常看群日报、手动记日程与导出 `.ics` |
+
+### 2. 安装并启用 Antigravity 插件
+
+按上方「快速安装」运行 `install.ps1`（Windows）或 `install.sh`（macOS / Linux），脚本会把插件安装到 `~/.gemini/config/plugins/wechat-newsstand` 并自动安装生产依赖。
+
+1. 打开 Antigravity → **Plugins** 页面，找到并启用 **`wechat-newsstand`（微信日报与日程）**。
+2. **是否需要重启？**
+   - **微信**：日常安装和使用本插件**不需要重启微信**（微信正常挂后台或关到托盘即可）。**仅当你在上游 `wechat-summary` / `wechat-decrypt` 首次初始化、升级微信版本或切换登录账号时**，才可能需要按上游说明重启/重新登录一次 PC 微信。
+   - **Antigravity**：如果启用后左侧栏或右侧分屏 `+` 菜单**没有立刻刷出「微信日报与日程」**，请**刷新窗口或重启一次 Antigravity 桌面端**；以后一般只需在更新插件代码后切换页面再重开面板即可。
+
+### 3. 首次接入数据（避免打开侧栏空白）
+
+1. 先按上游 `wechat-summary` 文档跑通本地只读配置，并确认至少生成了一份 `report.json`（默认存放路径为 `~/Documents/wechat-summary/`，目录嵌套深度不超过 5 层）。
+   - 如果你把 `report.json` 放在别的位置，在 `mcp_config.json` 中设置环境变量 `WECHAT_SUMMARY_ROOT` 指向新目录即可。
+   - 注意：仓库里的 `examples/demo-data.json` 是在线 Demo 页专用的打包数据，格式与 `report.json` 不同，不要直接放进 `WECHAT_SUMMARY_ROOT` 当日报读入。
+2. 回到 Antigravity 对话中，直接点开插件预置的快捷指令（`suggestedPrompts`），或发一句话让 AI 调用 **`sync_reports_and_schedules`** 同步报告与日程：
+   - *“打开微信日报与日程看板，看看最新简报和即将到期的安排”*
+   - *“按 5 分钟极简标准生成昨日常用群日报，并扫描 1 对 1 私聊约定同步到右侧日程看板”*
+   - *“生成本周常用群周报并汇总所有未完成的群聊与私聊 Deadline”*
+
+### 4. 日常使用：三栏看板操作一览
+
+- **左栏「历期速览」**：支持按 `全部 / 日报 / 周报` 筛选，点击任意期次无缝切换（新报告生成后切走重开或让 AI 调 `sync_reports_and_schedules` 即可出现）。
+- **中栏「5 分钟速览」**：
+  - 展示 **一句话看懂本期 → 待我跟进（未办结）→ 本期核心重点**（周报会额外展示 **每日一句话回顾** 表格）；
+  - 支持关键词即时搜索、按群下拉筛选；
+  - 右上角 **`字号 中 / 大 / 特大`** 一键循环切换正文字号。
+- **右栏「日程 & 约定」**：
+  - 蓝色来源标签 = 群聊通知，淡紫色 **`私聊 · 对方名字`** 标签 = 1 对 1 私聊约定（私聊正文不会混入左侧群日报）；
+  - 临近截止日期自动高亮倒计时；
+  - 勾选框可标记完成 / 恢复待办；点 **`+ 新增`** 或卡片上的编辑/删除按钮可手动维护，所有改动会持久化到本地 `newsstand.db` 并实时同步 `~/.wechat-report/schedules.md`；
+  - 点右上角 **`导出日历`** 可生成 `wechat_schedules.ics`（保存至插件数据目录，支持直接导入 Apple 日历、Google Calendar 或 Outlook）。
+
+### 5. 配置「每天零点日报 / 每周一零点周报」自动运行
+
+仓库 [`examples/automations/`](./examples/automations/) 下提供了两份现成的 Antigravity 定时任务模板：
+
+- **每日零点日报**：[`daily-automation.example.json`](./examples/automations/daily-automation.example.json)（默认 `CRON_TZ=Asia/Shanghai 0 0 * * *`）
+- **每周一零点周报**：[`weekly-automation.example.json`](./examples/automations/weekly-automation.example.json)（默认 `CRON_TZ=Asia/Shanghai 5 0 * * 1`）
+
+使用步骤：
+1. 你可以在 Antigravity 中直接用 `/schedule` 创建定时任务，或参考上述 JSON 模板导入自动化配置；
+2. 根据自己的常用群组名、时区（`CRON_TZ=...`）和触发时间按需修改提示词；
+3. 如果电脑在零点处于**关机或休眠状态**，定时任务不会在后台执行；次日唤醒后在对话里说一句 *“补跑昨日微信日报并同步看板”* 即可补齐。
+
+### 6. 在其他支持 MCP Apps 的客户端中使用
+
+如果你不是在 Antigravity 里用，可以把下面这段配置加入宿主的 MCP 配置（将路径替换为本仓库实际绝对路径）：
+
+```json
+{
+  "mcpServers": {
+    "wechat-newsstand": {
+      "command": "node",
+      "args": [
+        "/abs/path/to/wechat-newsstand/src/server.mjs",
+        "--data-dir=/abs/path/to/wechat-newsstand-data"
+      ],
+      "env": {
+        "WECHAT_SUMMARY_ROOT": "/abs/path/to/Documents/wechat-summary",
+        "WECHAT_NEWSSTAND_SCHEDULES_MD": "/abs/path/to/.wechat-report/schedules.md",
+        "WECHAT_DECRYPT_DIR": "/abs/path/to/.wechat-report/wechat-decrypt"
+      }
+    }
+  }
+}
+```
+
+### 7. 更新与卸载
+
+- **更新插件**：在仓库目录执行 `git pull`，然后重新运行 `install.ps1`（Win）或 `install.sh`（macOS / Linux）。重装只会覆盖代码文件，**不会清空**已有的日程数据库 `newsstand.db` 和 `schedules.md`。
+- **卸载插件**：在 Antigravity **Plugins** 中禁用并移除 **`wechat-newsstand`**，再按需删除 `~/.gemini/config/plugins/wechat-newsstand`；如需彻底清除历史日程数据，一并删除插件数据目录与 `~/.wechat-report/schedules.md`。
+
+---
+
+## 常见问题 FAQ
+
+**Q1：需要重启微信吗？微信可以关到托盘吗？**
+日常使用**完全不需要重启微信**，微信挂后台或关到托盘、不开启系统弹窗通知、不连接手机都正常运行。本插件本身不接触微信进程；只有在配置上游 `wechat-summary` / `wechat-decrypt`（首次初始化、升级微信版本或切换微信账号）时，才可能需要按上游文档重启或重新登录一次 PC 微信。
+
+**Q2：装完插件后，Antigravity 左侧栏 / 右侧分屏 `+` 菜单看不到「微信日报与日程」怎么办？**
+按顺序检查：① 是否已在 **Plugins** 页面开启 `wechat-newsstand`；② 开启后**刷新或重启一次 Antigravity 桌面端**；③ 确认 `~/.gemini/config/plugins/wechat-newsstand/` 下存在 `plugin.json`、`mcp_config.json` 与 `dist/app.html`。
+
+**Q3：点开「微信日报与日程」一直卡在加载中 / 白屏 / 加载不出来怎么办？**
+1. 检查 `~/.gemini/config/plugins/wechat-newsstand/dist/app.html` 是否存在且非空，若缺失可在目录内执行 `npm install && npm run build:ui` 重建；
+2. 确认宿主使用的 `node` 版本 `>= 22.5.0`；
+3. 如果你刚修改过 `src/ui/*` 并重新打包，通常不需要重启 Antigravity，**切到其他页面再重新点开「微信日报与日程」** 即可加载新版。
+
+**Q4：启动报错 `Cannot find module 'node:sqlite'` 或语法错误怎么办？**
+本项目直接使用 Node 内置的 `node:sqlite`，要求 **`Node.js >= 22.5.0`**。请运行 `node -v` 检查版本；如果使用了 `nvm` / `fnm` / `volta`，请确保 Antigravity 桌面端启动时读取到的默认 `node` 也是 `>= 22.5.0`。
+
+**Q5：打开看板显示空空如也（`已存 0 期` / `暂无报告`）怎么办？**
+1. 确认 `~/Documents/wechat-summary/`（或环境变量 `WECHAT_SUMMARY_ROOT` 指向的目录）下确实有 `report.json` 文件，且相对于根目录的嵌套层级不超过 **5 层**；
+2. 确认 `report.json` 是合法 JSON；
+3. 在对话里让 AI 调用一次 `sync_reports_and_schedules` 刷新索引。
+
+**Q6：为什么右侧没有自动抓到 1 对 1 私聊约定？**
+私聊识别是**可选功能**，需同时满足：
+1. 本机已配置 `WECHAT_DECRYPT_DIR`（默认 `~/.wechat-report/wechat-decrypt`）且其中包含只读查询模块（`contacts` / `db` / `message` / `query`）；
+2. Python 可用（插件会自动探测 `${WECHAT_DECRYPT_DIR}/.venv`，也可用 `WECHAT_DECRYPT_PYTHON` 手动指定）；
+3. 已触发过 `get_private_chats`（或跑了每日/每周定时任务）让 AI 提取并写入日程。如果私聊里只有日常闲聊、已办结事项或过期事件，也会按规则自动跳过。
+
+**Q7：为什么我已经在群里回复搞定的事，还出现在日报或待办里？**
+遵循 [`skills/wechat-newsstand/SKILL.md`](./skills/wechat-newsstand/SKILL.md) 规范新生成的报告会自动过滤「已回复 / 已办结」事项；如果是早期旧报告或边界语义漏判的条目，直接在右侧看板打勾完成或点删除即可（手动改动会立即同步到 `schedules.md`）。
+
+**Q8：断网 / 离线时字体变回普通字体了怎么办？**
+英文/数字手写体 `Shantell Sans` 已内联在单文件包中，离线也能正常显示；中文字体 `Xiaolai` / `LXGW WenKai` 为控制包体积通过 `cdn.jsdelivr.net` 加载，离线或网络受限时会自动降级为系统楷体/无衬线字体，不影响任何阅读与日程功能。
+
+**Q9：我的日程、报告和导出文件存在哪里？重装会丢吗？**
+- 报告原文：仍保留在 `~/Documents/wechat-summary/`（或 `WECHAT_SUMMARY_ROOT`），本插件只读不改；
+- 日程数据库 `newsstand.db`（WAL 模式）与导出的 `wechat_schedules.ics`：保存在 MCP 启动参数 `--data-dir` 指定的目录（Antigravity 默认 `${PLUGIN_DATA}`）；
+- 可读 Markdown 日程账本：默认保存在 `~/.wechat-report/schedules.md`（可用 `WECHAT_NEWSSTAND_SCHEDULES_MD` 修改）。
+重跑安装脚本升级插件代码**不会覆盖或删除**你的日程数据。
+
+**Q10：为什么偶尔会出现重复日程或截止时间识别不准？**
+内置去重键由「标准化标题 + `YYYY-MM-DD`」计算；如果不同群/私聊用完全不同的措辞提到同一件事，或其中一条没写具体日期，可能会被识别为两条。直接在右侧看板删掉多余条目、或点编辑补全精确日期即可。
+
+**Q11：会封号吗？支持企业微信吗？**
+`wechat-newsstand` **不注入微信客户端、不挂机非官方协议、不做 UI 自动化点击、也不包含任何解密代码**，只读本地报告文件与只读 SQLite 镜像。目前仅围绕个人微信本地只读生态设计，**暂不支持企业微信**。
+
+**Q12：怎么自己改配色、版式或字体？**
+改 `src/ui/template.html` 或 `src/ui/app.js` 后，在仓库根目录执行 `npm install && npm run build`（同时重建 `dist/app.html` 与 `docs/index.html`），再重新运行安装脚本复制到插件目录，切走重开面板即可生效。
 
 ---
 

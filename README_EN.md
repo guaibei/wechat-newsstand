@@ -63,6 +63,18 @@
 
 ## Quick Install
 
+> [!IMPORTANT]
+> **Pre-Setup Checklist (Complete First — Otherwise the Sidebar Opens Empty)**
+>
+> This plugin is strictly a **read-only UI & schedule-board layer** (zero WeChat decryption/protocol code). Before installing for daily use, complete these prerequisites:
+> - [ ] **1. Runtime**: Install **Node.js >= 22.5** (`node -v` to verify) + **Antigravity** desktop (or another host supporting MCP Apps `SEP-1865`)
+> - [ ] **2. Upstream read-only digest setup (required for live group reports)**: Follow [`Andrew-liu/wechat-summary`](https://github.com/Andrew-liu/wechat-summary) to set up your local read-only environment (Python deps + your **list of watched group chats**; you may need to restart/re-login PC WeChat once only during initial setup, major WeChat upgrades, or account switches)
+> - [ ] **3. First `report.json` generated**: Confirm at least one `report.json` exists under `~/Documents/wechat-summary/` (or your custom `WECHAT_SUMMARY_ROOT`)
+> - [ ] **4. Optional 1-on-1 private chat plans**: Prepare `WECHAT_DECRYPT_DIR` (default `~/.wechat-report/wechat-decrypt`) and Python if you want automatic 1-on-1 appointment detection; group digests and manual schedules work without it
+> - [ ] **5. Optional auto-runs**: After installing, configure daily/weekly schedules via [`examples/automations/`](./examples/automations/) or `/schedule` with your own group names and timezone
+>
+> *Just want to try the UI first? Open the **[Live Interactive Demo](https://guaibei.github.io/wechat-newsstand/)**—zero pre-setup needed.*
+
 ### Prerequisites
 - **Node.js >= 22.5** (uses built-in `node:sqlite`)
 - **Antigravity** (or any host supporting MCP Apps `SEP-1865`)

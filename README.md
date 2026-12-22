@@ -94,6 +94,18 @@
 
 ## 快速安装
 
+> [!IMPORTANT]
+> **普通用户使用前必读｜请先完成以下预设置（否则装完侧栏会是空的）**
+>
+> 本插件是**阅读器 + 日程看板界面层**，不含微信解密或采集代码。正式使用前请按顺序勾选完成预设置：
+> - [ ] **1. 安装运行环境**：`Node.js >= 22.5`（终端运行 `node -v` 确认）+ **Antigravity** 桌面端（或其他支持 MCP Apps `SEP-1865` 的宿主）
+> - [ ] **2. 配置上游微信只读底座（必需，接真实群日报）**：先按 [`Andrew-liu/wechat-summary`](https://github.com/Andrew-liu/wechat-summary) 文档完成本地只读环境预设置（含 Python 依赖、配置你的**常用关注群名单**；仅在首次初始化、微信大版本升级或切换账号时，可能需要按上游指引重启/重登一次 PC 微信）
+> - [ ] **3. 跑通首份 `report.json`**：先用上游工具生成至少 1 份日报，确认 `~/Documents/wechat-summary/`（或自定义 `WECHAT_SUMMARY_ROOT`）下已出现 `report.json`
+> - [ ] **4. （可选）1 对 1 私聊日程识别**：如需自动抓取私聊约定，需另备本地只读库目录 `WECHAT_DECRYPT_DIR`（默认 `~/.wechat-report/wechat-decrypt`）及对应 Python 环境；不配置也能正常看群日报与手动记日程
+> - [ ] **5. （可选）设置零点自动汇总**：安装完成后，在 Antigravity 中参考 [`examples/automations/`](./examples/automations/) 或用 `/schedule` 配置每日/每周定时任务，并按自己需要修改群名与时区
+>
+> *只想先体验界面颜值和交互？直接点开上方 **[在线交互 Demo](https://guaibei.github.io/wechat-newsstand/)**，无需任何预设置。*
+
 ### 环境要求
 - **Node.js >= 22.5**（直接使用 Node 原生内置的 `node:sqlite`，零 C++ 原生编译依赖）
 - **Antigravity**（或任意支持 MCP Apps `SEP-1865` 的客户端）

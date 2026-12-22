@@ -1,7 +1,7 @@
 {
   "name": "wechat-newsstand",
   "version": "1.0.0",
-  "description": "Minimalist handwritten-style WeChat daily/weekly newsstand & group+1v1 schedule board MCP App for Antigravity.",
+  "description": "An opinionated MCP App sidebar frontend & schedule-board refinement built on top of Andrew-liu/wechat-summary (zero-black handwritten UI, 5-min read, group+1v1 schedule sync, .ics export).",
   "type": "module",
   "license": "MIT",
   "author": "guaibei <https://github.com/guaibei>",

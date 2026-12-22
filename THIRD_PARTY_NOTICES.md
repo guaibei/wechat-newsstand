@@ -1,6 +1,12 @@
-# Third-Party Notices & Attributions
+# Upstream Origin, Improvements & Third-Party Notices
 
-`wechat-newsstand` builds on top of open standards, open-source fonts, and community projects. We gratefully acknowledge the following works:
+`wechat-newsstand` is an **open-source UX refinement and companion MCP App sidebar frontend** built on top of existing community projects rather than a standalone replacement. We explicitly credit and thank the upstream authors whose work makes this possible:
+
+## Upstream Projects Refined & Extended
+
+- **[Andrew-liu/wechat-summary](https://github.com/Andrew-liu/wechat-summary)** — Core upstream local read-only WeChat group report generator and `report.json` schema. `wechat-newsstand` builds directly on its `report.json` output to add a persistent MCP App sidebar reader, zero-black handwritten visual redesign, 5-minute resolved-item filtering, and a persistent SQLite + `.ics` schedule workflow.
+- **[WeinanHu/wechat-decrypt](https://github.com/WeinanHu/wechat-decrypt)** — Optional upstream local read-only SQLite mirror ecosystem (not bundled in this repository; this repository ships zero decryption or key-extraction code). `scripts/read_private_chats.py` acts purely as a read-only consumer script adding per-DB `Name2Id` direction resolution and 1-on-1 schedule extraction.
+- **Lauren Tan (`@poteto`)** — Visual aesthetic inspiration (warm light canvas, soft charcoal ink, Morandi rose/blue/sage/plum accents, handwritten typography, and calm low-density cards).
 
 ## Fonts (SIL Open Font License 1.1)
 

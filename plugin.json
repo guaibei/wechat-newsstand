@@ -2,7 +2,7 @@
   "name": "wechat-newsstand",
   "displayName": "微信日报与日程",
   "version": "1.0.0",
-  "description": "反重力常驻侧栏的极简手写风微信日报/周报阅读器与统一日程看板（MCP App）：5 分钟读完群核心、自动过滤已办结项，同步抓取群聊与 1 对 1 私聊约定并导出 .ics。",
+  "description": "基于 wechat-summary 本地只读生态优化改良的反重力常驻侧栏 MCP App 插件：以零黑底极简手写风 5 分钟读完群日报/周报、自动过滤已办结项，并新增群聊+1对1私聊统一日程看板与 .ics 导出。",
   "author": {
     "name": "guaibei",
     "url": "https://github.com/guaibei"

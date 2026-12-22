@@ -2,10 +2,10 @@
   <img src="./assets/logo.svg" width="84" height="84" alt="WeChat Newsstand Logo" />
   <h1>WeChat Newsstand · 微信日报与日程</h1>
   <p>
-    <strong>Turn 999+ noisy WeChat group messages and scattered 1-on-1 plans into a calm, 5-minute handwritten morning brief &amp; unified deadline board.</strong>
+    <strong>An opinionated MCP App sidebar frontend &amp; workflow refinement built on top of <a href="https://github.com/Andrew-liu/wechat-summary">Andrew-liu/wechat-summary</a>.</strong>
   </p>
   <p>
-    Persistent <strong>MCP App</strong> sidebar plugin for Antigravity · Zero-Black Warm Palette · Group &amp; 1-on-1 Schedule Sync · One-Click <code>.ics</code> Export · Local Read-Only
+    Turn 999+ noisy WeChat group messages and scattered 1-on-1 plans into a calm, 5-minute handwritten morning brief &amp; unified deadline board · Zero-Black Warm Palette · One-Click <code>.ics</code> Export · Local Read-Only
   </p>
   <p>
     <a href="https://guaibei.github.io/wechat-newsstand/"><strong>✨ Live Interactive Demo</strong></a>
@@ -36,21 +36,16 @@
 
 ---
 
-## Design Philosophy
+> 🤝 **Upstream Credit & Scope**: This project is a **refinement and companion sidebar UI** built on top of **[`Andrew-liu/wechat-summary`](https://github.com/Andrew-liu/wechat-summary)** (which powers local read-only group report generation and `report.json`) and optionally **[`WeinanHu/wechat-decrypt`](https://github.com/WeinanHu/wechat-decrypt)** (local read-only SQLite mirror ecosystem), with handwritten visual aesthetics inspired by Lauren Tan ([`@poteto`](https://github.com/poteto)). All core WeChat digest extraction stays with upstream; this plugin focuses strictly on **in-client sidebar UX, 5-minute signal compression, and a unified group + 1-on-1 schedule workflow**.
 
-Most chat digest tools either dump an overwhelming dark-mode dashboard or export unreadable 13,000px screenshots. **WeChat Newsstand** is opinionated in the opposite direction:
+## What This Refinement Improves Over Upstream
 
-1. **Zero-Black Handwritten Editorial Aesthetic**
-   - Strictly light and calm (`#F8F9FB` canvas, `#FFFFFF` paper cards, soft charcoal `#2C313A` ink, Morandi dusty rose / steel blue / sage green / lavender accents)—deliberately refusing dark host CSS bleed.
-   - Bundles open-source `Shantell Sans` inline (offline-ready) paired with `Xiaolai` & `LXGW WenKai` handwritten CJK fonts.
-2. **5-Minute Signal-Only Reading**
-   - Strips away verbatim transcript drawers, sender leaderboards, word clouds, and mood badges.
-   - Automatically filters out items you have **already replied to or resolved**.
-3. **Unified Group + 1-on-1 Private Schedule Board**
-   - Keeps casual private chats out of group summaries while extracting explicit agreed dates, meetups, PR reviews, and pending commitments from 1-on-1 conversations into the right-hand schedule board (badged with soft lavender `私聊 · Contact` pills).
-   - Automatic countdown urgency highlights, checkbox archival, live sync to local `schedules.md`, and one-click `.ics` calendar export.
-4. **Native Persistent Sidebar via MCP Apps (SEP-1865)**
-   - Built with `@modelcontextprotocol/ext-apps` and Node's built-in `node:sqlite` (zero native compilation). Pins directly to Antigravity's left sidebar (`global`) and right side pane (`aux_pane`).
+| Area | Standard Static Digest Output | WeChat Newsstand (Refinement) |
+| --- | --- | --- |
+| **Reading Surface** | External browser HTML or ultra-tall PNG screenshots | **Persistent MCP App sidebar (`global` + `aux_pane`)** inside Antigravity with instant multi-issue switching |
+| **Visual Language** | Standard newspaper or dark-host styles | **Zero-black calm handwritten UI** (`#F8F9FB` warm canvas, Morandi rose/blue/sage/lavender palette, bundled `Shantell Sans` + `Xiaolai`/`LXGW WenKai`) |
+| **Information Density** | Full transcript drawers, sender leaderboards, already-handled items | **Strict 5-minute read**: strips verbatim evidence/stats bloat and **auto-filters already-replied/resolved items** |
+| **Schedules & 1-on-1 Plans** | Group chat summaries only | **Unified SQLite Schedule & DDL Board**: merges group deadlines + **1-on-1 private chat commitments** (lavender `私聊` pills, keeping private chat out of group digests), countdown alerts, `schedules.md` sync & `.ics` export |
 
 ---
 

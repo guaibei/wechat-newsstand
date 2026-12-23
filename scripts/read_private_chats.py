@@ -53,6 +53,35 @@ def emit_json(payload: dict) -> None:
     print(json.dumps(payload, ensure_ascii=False))
 
 
+def find_unreadable_decrypted_dirs(decrypt_dir: str) -> list[str]:
+    """Detect Windows UAC / elevated-Admin ACL locks inside decrypted/*/db_storage."""
+    decrypted_root = os.path.join(decrypt_dir, "decrypted")
+    if not os.path.isdir(decrypted_root):
+        return []
+    blocked: list[str] = []
+    try:
+        acct_entries = os.listdir(decrypted_root)
+    except PermissionError:
+        return [decrypted_root]
+    for acct in acct_entries:
+        db_storage = os.path.join(decrypted_root, acct, "db_storage")
+        if not os.path.isdir(db_storage):
+            continue
+        try:
+            sub_entries = os.listdir(db_storage)
+        except PermissionError:
+            blocked.append(db_storage)
+            continue
+        for sub in sub_entries:
+            sub_path = os.path.join(db_storage, sub)
+            if os.path.isdir(sub_path):
+                try:
+                    os.listdir(sub_path)
+                except PermissionError:
+                    blocked.append(sub_path)
+    return blocked
+
+
 def is_private_person(wxid: str) -> bool:
     if not wxid:
         return False
@@ -138,6 +167,21 @@ def main():
         })
         return
 
+    blocked_dirs = find_unreadable_decrypted_dirs(WECHAT_DECRYPT_DIR)
+    if blocked_dirs:
+        emit_json({
+            "ok": False,
+            "code": "permission_denied",
+            "blocked_paths": blocked_dirs[:6],
+            "error": (
+                "本地只读解密目录存在权限拒绝（Access is denied），常见原因是在 Windows 上曾用"
+                "「管理员身份」运行过 refresh，导致普通权限进程无法读写 decrypted 目录。"
+                f"请先将 {os.path.join(WECHAT_DECRYPT_DIR, 'decrypted')} 重命名或移走，"
+                "然后在普通权限终端重新运行 wechat_summary.py refresh --json。"
+            ),
+        })
+        return
+
     sys.path.insert(0, WECHAT_DECRYPT_DIR)
     sys.path.insert(0, os.path.join(WECHAT_DECRYPT_DIR, "scripts", "common"))
     try:
@@ -166,11 +210,25 @@ def main():
     else:
         until_ts = int(now_local.timestamp()) + 1
 
-    name2id = db.get_name2id()
-    my_wxid = (db.get_my_wxid() or "").strip() if hasattr(db, "get_my_wxid") else ""
+    try:
+        name2id = db.get_name2id()
+        my_wxid = (db.get_my_wxid() or "").strip() if hasattr(db, "get_my_wxid") else ""
+        msg_dbs = list(_msg_dbs_tables())
+    except PermissionError as exc:
+        emit_json({
+            "ok": False,
+            "code": "permission_denied",
+            "error": (
+                f"读取本地只读解密库时权限被拒（{exc}）。请先将 "
+                f"{os.path.join(WECHAT_DECRYPT_DIR, 'decrypted')} 重命名或移走，"
+                "再在普通权限终端重新执行 wechat_summary.py refresh --json。"
+            ),
+        })
+        return
+
     by_wxid: dict[str, dict] = {}
 
-    for db_path, tabs in _msg_dbs_tables():
+    for db_path, tabs in msg_dbs:
         my_sid: int | None = None
         if my_wxid:
             esc = my_wxid.replace("'", "''")

@@ -25,6 +25,10 @@ WeChat schedules/deadlines, or scan 1-on-1 private chats for agreed dates and co
    - `insights`: Leave empty `[]` unless there is an unmistakable cross-day insight.
 4. **Exact Dates**: Convert relative expressions ("tomorrow", "next Tuesday", "Friday
    noon") into explicit `YYYY-MM-DD (weekday) HH:MM` timestamps based on the report date.
+5. **Strict Secret Redaction**: Never copy raw passwords, AppSecrets, API tokens, or
+   remote-desktop verification codes from chats into `semantic.json` or schedule notes.
+6. **Same-Group Evidence Integrity**: Keep every `evidence` message ID on a topic/item
+   aligned with its declared `chat_id` so `validate` passes cleanly.
 
 ## Step-by-Step Pipeline
 
@@ -52,10 +56,25 @@ for daily, or the past 7 days for weekly):
   clear uncompleted commitments/deadlines.
 - **Strictly ignore**: casual personal chat, already-completed favors, past events, and
   promotional messages. Never include private chat transcripts in group report summaries.
-- For each genuine pending commitment, call `manage_schedule(action="add", ...)` with
+- For each genuine pending commitment, call `manage_schedule(action="list")` first to
+  deduplicate, then `manage_schedule(action="add", ...)` with
   `source_group="私聊 · <Contact Name>"` (which automatically renders a soft-lavender
   `私聊` badge in the sidebar UI).
+- If an existing pending schedule clearly received a reply or was resolved in recent
+  private chats, mark it complete via `manage_schedule(action="toggle", id=...)` (and
+  optionally add the next follow-up step).
 
 ### 4. Open or Update the Sidebar Board
 
 Call `open_newsstand` when helpful, and deliver a 1-minute plain-text recap in chat.
+
+## Windows Automation & Permission Notes
+
+- Always invoke an explicit Python executable (e.g. `D:\Anaconda\python.exe` or
+  `%USERPROFILE%\.wechat-report\wechat-decrypt\.venv\Scripts\python.exe`) instead of bare
+  `python` in scheduled tasks to avoid hitting the Windows Store stub.
+- Never run initial `wechat_summary.py refresh` from an elevated Administrator terminal:
+  Windows high-integrity ACLs on `wechat-decrypt\decrypted` can block normal-privilege
+  background tasks (`Access is denied`), causing `refresh` to hang on temporary files and
+  `get_private_chats` to return `permission_denied`. Rename or remove the locked
+  `decrypted` folder and re-run `refresh --json` in a normal terminal to recover.

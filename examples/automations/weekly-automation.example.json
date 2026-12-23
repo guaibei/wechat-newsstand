@@ -6,9 +6,9 @@
     "agentapi",
     "new-conversation",
     "--",
-    "请按 wechat-newsstand 技能的 5 分钟极简标准执行每周零点微信周报与私聊日程核对：\n1. 刷新本地只读微信库并准备过去 7 天关注群周报素材（wechat_summary.py refresh & prepare --period weekly）。\n2. 严控字数与去噪：daily 每天 1 句要点，topics 精选 2~5 条跨天主线，过滤已过期与已办结项，完成 validate 与 render。\n3. 调用 wechat-newsstand 的 sync_reports_and_schedules 同步周报与群日程。\n4. 调用 get_private_chats 核对过去 7 天 1 对 1 私聊约定，查漏补缺未来日期与未完承诺，去重写入右侧日程看板。\n5. 在会话输出精简周报摘要，提示前往左侧「微信日报与日程」查看。"
+    "请按 wechat-newsstand 技能的 5 分钟极简标准执行每周微信周报与私聊日程核对（Windows 请将下方 <PYTHON_BIN> 替换为真实绝对路径，避免裸 python 命中应用商店占位符）：\n1. 刷新本地只读微信库并准备过去 7 天关注群周报素材（`<PYTHON_BIN> <WECHAT_SUMMARY_PY> refresh --json` 与 `prepare --group-set <GROUP_SET> --period weekly --json`）。\n2. 严控字数、去噪与脱敏：daily 每天 1 句要点，topics 精选 2~5 条跨天主线，过滤已过期与已办结项，严禁写入明文密码、AppSecret 或远程验证码；绑定合法同群 chat_id 与 msg_id，完成 validate 与 render。\n3. 调用 wechat-newsstand 的 sync_reports_and_schedules 同步周报与群日程。\n4. 调用 get_private_chats 核对过去 7 天 1 对 1 私聊约定，先调用 manage_schedule(action='list') 去重，补录遗漏的未来日期与未完承诺，并将已获回复或办结的旧待办用 manage_schedule(action='toggle') 勾选完成。\n5. 在会话输出精简周报摘要，提示前往左侧「微信日报与日程」查看。"
   ],
   "restart_policy": "always",
   "display_name": "微信常用群每周周报",
-  "description": "每周一 00:05 自动生成 5 分钟极简微信周报，并核对 1 对 1 私聊约定同步至左侧常驻看板。"
+  "description": "每周一 00:05（若夜间电脑休眠/关机可改为周一 09:05）自动生成 5 分钟极简微信周报，并核对 1 对 1 私聊约定同步至左侧常驻看板。"
 }

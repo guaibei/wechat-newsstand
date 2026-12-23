@@ -152,7 +152,10 @@ Ready-to-customize Antigravity automation templates live in [`examples/automatio
 - [`daily-automation.example.json`](./examples/automations/daily-automation.example.json) — daily at `00:00` (`CRON_TZ=Asia/Shanghai`)
 - [`weekly-automation.example.json`](./examples/automations/weekly-automation.example.json) — every Monday at `00:05`
 
-Or create a schedule directly in Antigravity with `/schedule`. Your machine must be awake at trigger time; if it was asleep, ask the agent to backfill yesterday's digest when you return.
+Or create a schedule directly in Antigravity with `/schedule`. Important notes:
+- **Enable after creating**: New Antigravity automations start disabled by default—toggle them on in the **Automations** panel or inline card.
+- **Explicit Python path on Windows**: Use an absolute Python path (e.g. `D:\Anaconda\python.exe` or `.venv\Scripts\python.exe`) instead of bare `python` to avoid the Windows Store stub.
+- **Avoid midnight sleep**: Your machine must be awake at trigger time; if it sleeps at `00:00`, change the cron to a morning slot such as `09:00` (`0 9 * * *`), or ask the agent to backfill yesterday's digest when you return.
 
 ### 6. Using with Other MCP Apps Hosts
 
@@ -202,6 +205,11 @@ Or create a schedule directly in Antigravity with `/schedule`. Your machine must
   `Shantell Sans` is bundled inline; `Xiaolai` / `LXGW WenKai` load from `cdn.jsdelivr.net` and gracefully fall back to system fonts when offline.
 - **Q: Where is my data stored? Will updating wipe it?**
   `newsstand.db` (WAL mode) and `wechat_schedules.ics` live under `--data-dir` (`${PLUGIN_DATA}` in Antigravity), and the Markdown ledger defaults to `~/.wechat-report/schedules.md`. Re-running the installer does not erase your data.
+- **Q: Scheduled auto-updates didn't fire, or `refresh` hangs / `get_private_chats` returns `permission_denied` on Windows.**
+  Check three common causes:
+  1. **Automation disabled or PC asleep**: Verify the automation is enabled in Antigravity **Automations**; switch `00:00` to a daytime slot (e.g. `09:00`) if your PC sleeps overnight.
+  2. **Bare `python` on Windows**: Use an explicit Python executable path (e.g. `D:\Anaconda\python.exe` or `.venv\Scripts\python.exe`) in your scheduled prompt and command grants.
+  3. **Elevated Admin ACL lock on `decrypted/`**: Running `wechat_summary.py refresh` once from an elevated Administrator shell leaves high-integrity ACLs on `~/.wechat-report/wechat-decrypt/decrypted`, causing `Access is denied` hangs during normal background refreshes and `permission_denied` in `get_private_chats`. Rename or remove the locked `decrypted` folder and re-run `wechat_summary.py refresh --json` from a normal non-elevated terminal.
 - **Q: Does it risk account bans or support WeCom (企业微信)?**
   This repository never injects into WeChat, never automates UI clicks, and uses no unofficial protocol. It currently targets personal WeChat local read-only workflows only (no WeCom support).
 

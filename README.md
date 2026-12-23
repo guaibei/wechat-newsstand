@@ -212,8 +212,9 @@ npm run build:demo   # 重新打包静态互动预览页 docs/index.html
 
 使用步骤：
 1. 你可以在 Antigravity 中直接用 `/schedule` 创建定时任务，或参考上述 JSON 模板导入自动化配置；
-2. 根据自己的常用群组名、时区（`CRON_TZ=...`）和触发时间按需修改提示词；
-3. 如果电脑在零点处于**关机或休眠状态**，定时任务不会在后台执行；次日唤醒后在对话里说一句 *“补跑昨日微信日报并同步看板”* 即可补齐。
+2. **创建后务必点击启用（Enable）**：Antigravity 新建的自动化默认处于关闭状态，需要在 **Automations** 面板或对话卡片里手动启用才会按计划触发；
+3. 根据自己的常用群组名、时区（`CRON_TZ=...`）和触发时间按需修改提示词；**Windows 用户请把命令里的 Python 写为真实绝对路径**（如 `D:\Anaconda\python.exe` 或 `%USERPROFILE%\.wechat-report\wechat-decrypt\.venv\Scripts\python.exe`），避免使用裸 `python` 命中 Microsoft Store 占位符；
+4. 如果电脑在零点通常处于**关机或休眠状态**，零点任务会被跳过——建议改到白天稳定开机时段（例如 **每天 `09:00`** / 周报 **`周一 09:05`**），或次日唤醒后在对话里说一句 *“补跑昨日微信日报并同步看板”*。
 
 ### 6. 在其他支持 MCP Apps 的客户端中使用
 
@@ -291,6 +292,12 @@ npm run build:demo   # 重新打包静态互动预览页 docs/index.html
 
 **Q12：怎么自己改配色、版式或字体？**
 改 `src/ui/template.html` 或 `src/ui/app.js` 后，在仓库根目录执行 `npm install && npm run build`（同时重建 `dist/app.html` 与 `docs/index.html`），再重新运行安装脚本复制到插件目录，切走重开面板即可生效。
+
+**Q13：定时自动更新没触发，或者 Windows 下 `refresh` 无限卡死 / 私聊返回 `permission_denied`（0 条）怎么办？**
+按以下 3 项逐一排查（最常见原因都在这里）：
+1. **自动化还没点启用 / 半夜休眠**：打开 Antigravity 左侧 **Automations**，确认任务开关已打开；如果 `00:00` 电脑通常关机或休眠，建议改为 `09:00` / `09:30`；
+2. **Windows 裸 `python` 路径问题**：在自动化提示词与命令权限里不要写裸 `python`，改成真实绝对路径（如 `D:\Anaconda\python.exe` 或 `wechat-decrypt\.venv\Scripts\python.exe`）；
+3. **Windows 管理员权限锁死 `decrypted` 目录**：如果之前曾用**管理员身份**运行过 `wechat_summary.py refresh`，生成的 `~/.wechat-report/wechat-decrypt/decrypted` 会带高权限 ACL，导致普通后台进程访问被拒（`Access is denied`），进而引发 `refresh` 写临时文件卡死与 `get_private_chats` 报错 `permission_denied`。解决方法：先重命名或移走该 `decrypted` 目录，再在**普通权限终端**重新执行一次 `wechat_summary.py refresh --json` 重建即可。
 
 ---
 

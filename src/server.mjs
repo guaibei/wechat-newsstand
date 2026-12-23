@@ -155,7 +155,7 @@ const bootCheckTimer = setTimeout(() => {
 if (typeof bootCheckTimer.unref === "function") bootCheckTimer.unref();
 
 const server = new McpServer(
-  { name: "wechat-newsstand-hub", version: "1.2.1" },
+  { name: "wechat-newsstand-hub", version: "1.2.2" },
   { capabilities: { resources: {}, tools: {} } }
 );
 

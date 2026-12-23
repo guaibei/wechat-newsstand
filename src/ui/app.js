@@ -1,7 +1,7 @@
 import { App } from "@modelcontextprotocol/ext-apps";
 
 const IS_DEMO = Boolean(typeof window !== "undefined" && window.__NEWSSTAND_DEMO__);
-const app = IS_DEMO ? null : new App({ name: "海马体居委会", version: "1.2.1" }, {});
+const app = IS_DEMO ? null : new App({ name: "海马体居委会", version: "1.2.2" }, {});
 
 const BRAND_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" aria-hidden="true">
   <defs>

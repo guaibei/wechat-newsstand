@@ -1,7 +1,7 @@
 {
   "name": "wechat-newsstand",
   "displayName": "海马体居委会",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "统一的本地只读 AI 信息中转台 MCP App 插件：5 分钟极简微信群日报/周报、并行高速邮件摘要（自动过滤垃圾/广告/验证码后归并入日报，支持可视化绑定邮箱与 DPAPI 加密）、以及群聊+1对1私聊+邮件三源日程看板与 .ics 导出。",
   "author": {
     "name": "guaibei",

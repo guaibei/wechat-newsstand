@@ -64,7 +64,24 @@ for daily, or the past 7 days for weekly):
   private chats, mark it complete via `manage_schedule(action="toggle", id=...)` (and
   optionally add the next follow-up step).
 
-### 4. Open or Update the Sidebar Board
+### 4. Check Bound Mailboxes & Merge Non-Spam Mail into Daily Briefing
+
+Call `check_mail_watch` to run a fast parallel read-only IMAP check across locally bound
+mailboxes (configured via the in-app **邮箱设置** modal; credentials stay in local Windows
+DPAPI or `MAIL_WATCH_SECRET_<ID>` env vars and never pass through the model):
+- Default **`digest` mode**: does **not** restrict to internship companies — filters out
+  spam (`X-Spam`), promotional ads/coupons/presales/webinars, bulk newsletters
+  (`List-Unsubscribe`), routine OTP/verification codes, and user-ignored senders (e.g.
+  `openrouter.ai`), keeping real emails (school/research, meetings/travel, bills,
+  recruiting, and personal messages) and merging them directly into **`今日简报`**.
+- Actionable categories (`面试`, `笔试测评`, `录用Offer`, and `进度通知`/`日程行程`/`校务科研`
+  with explicit times or links) auto-promote into the schedule board with a teal `邮件`
+  badge.
+- Optional **`recruit_only` mode** and **`scan_junk`** toggle live in **邮箱设置**.
+- Use `manage_mail_hub` to list pending hits, mark items handled/ignored, promote a hit
+  to the schedule board, or permanently ignore noisy senders/domains.
+
+### 5. Open or Update the Sidebar Board
 
 Call `open_newsstand` when helpful, and deliver a 1-minute plain-text recap in chat.
 

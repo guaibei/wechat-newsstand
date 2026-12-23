@@ -1,0 +1,42 @@
+{
+  "mailboxes": [
+    {
+      "id": "edu_mail",
+      "label": "学校邮箱",
+      "user": "your-id@example.edu.cn",
+      "host": "imaphz.qiye.163.com",
+      "port": 993,
+      "preset": "qiye163",
+      "imap_id": true,
+      "secret_file": "edu_mail_auth.dpapi",
+      "extra_folder_hints": ["junk", "spam", "垃圾"],
+      "enabled": true
+    },
+    {
+      "id": "qq_mail",
+      "label": "QQ 邮箱",
+      "user": "123456789@qq.com",
+      "host": "imap.qq.com",
+      "port": 993,
+      "preset": "qq",
+      "imap_id": false,
+      "secret_file": "qq_mail_auth.dpapi",
+      "extra_folder_hints": ["junk", "spam", "垃圾"],
+      "enabled": true
+    }
+  ],
+  "mode": "digest",
+  "scan_junk": false,
+  "auto_poll_minutes": 30,
+  "default_lookback_days": 7,
+  "ignored_senders": [
+    "openrouter.ai",
+    "openrouter team",
+    "mail.skylum.com",
+    "mail.consensus.app",
+    "notify.docker.com"
+  ],
+  "extra_keywords": [],
+  "python_bin": "",
+  "ledger_md_path": ""
+}

@@ -1,6 +1,6 @@
 <div align="center">
   <img src="./assets/logo.svg" width="84" height="84" alt="WeChat Newsstand Logo" />
-  <h1>WeChat Newsstand · 微信日报与日程</h1>
+  <h1>WeChat Newsstand · 海马体居委会</h1>
   <p>
     <strong>An opinionated MCP App sidebar frontend &amp; workflow refinement built on top of <a href="https://github.com/Andrew-liu/wechat-summary">Andrew-liu/wechat-summary</a>.</strong>
   </p>
@@ -91,7 +91,7 @@ cd wechat-newsstand
 - **Windows (PowerShell)**: `.\scripts\install.ps1`
 - **macOS / Linux**: `bash ./scripts/install.sh`
 
-Then open Antigravity → **Plugins** → enable **`wechat-newsstand`**, and click **「微信日报与日程」** in the left sidebar.
+Then open Antigravity → **Plugins** → enable **`wechat-newsstand`**, and click **「海马体居委会」** in the left sidebar.
 
 ### Build from Source
 
@@ -130,7 +130,7 @@ npm run build:demo   # Build standalone GitHub Pages demo (docs/index.html)
 Run `.\scripts\install.ps1` (Windows) or `bash ./scripts/install.sh` (macOS / Linux) to copy the plugin into `~/.gemini/config/plugins/wechat-newsstand`, then open Antigravity → **Plugins** → enable **`wechat-newsstand`**.
 
 - **Do I need to restart WeChat?** **No** for daily use—leave WeChat minimized to the system tray. Only upstream `wechat-summary` / `wechat-decrypt` initial setup (or major WeChat client upgrades / account switches) may require restarting or re-logging into PC WeChat once per upstream docs.
-- **Do I need to restart Antigravity?** If **「微信日报与日程」** does not appear immediately in the left sidebar or side-pane `+` menu after enabling the plugin, **reload or restart Antigravity once**.
+- **Do I need to restart Antigravity?** If **「海马体居委会」** does not appear immediately in the left sidebar or side-pane `+` menu after enabling the plugin, **reload or restart Antigravity once**.
 
 ### 3. Connect Your First Report
 

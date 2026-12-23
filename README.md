@@ -1,6 +1,6 @@
 <div align="center">
   <img src="./assets/logo.svg" width="84" height="84" alt="WeChat Newsstand Logo" />
-  <h1>微信日报与日程 · WeChat Newsstand</h1>
+  <h1>海马体居委会 · WeChat Newsstand</h1>
   <p>
     <strong>基于 <a href="https://github.com/Andrew-liu/wechat-summary">Andrew-liu/wechat-summary</a> 生态深度优化改良的常驻侧栏前端与日程工作流（MCP App）</strong>
   </p>
@@ -131,7 +131,7 @@ cd wechat-newsstand
 bash ./scripts/install.sh
 ```
 
-安装完成后，打开 Antigravity 的 **Plugins** 页面启用 **`wechat-newsstand`（微信日报与日程）**，即可在左侧栏或右侧分屏 `+` 菜单中直接点开常驻看板！
+安装完成后，打开 Antigravity 的 **Plugins** 页面启用 **`wechat-newsstand`（海马体居委会）**，即可在左侧栏或右侧分屏 `+` 菜单中直接点开常驻看板！
 
 ### 方式二：手动开发与自定义构建
 
@@ -156,6 +156,15 @@ npm run build:demo   # 重新打包静态互动预览页 docs/index.html
 | `WECHAT_NEWSSTAND_OWNER` | `我` | 从「与我相关」入库日程时的默认负责人名称 |
 | `WECHAT_DECRYPT_DIR` | `~/.wechat-report/wechat-decrypt` | （可选）本地只读私聊查询库根目录 |
 | `WECHAT_DECRYPT_PYTHON` | 自动探测 `.venv` / 系统 Python | （可选）运行 `read_private_chats.py` 的 Python 解释器 |
+| `WECHAT_NEWSSTAND_MAIL_CONFIG` | `~/.intern-mail-watch/mailboxes.json` | （可选）本地邮箱绑定、巡检频率与屏蔽规则配置文件（纯本地，不入库） |
+| `WECHAT_NEWSSTAND_PYTHON` | 自动探测真实 Python（跳过 WindowsApps 桩） | （可选）运行 `check_mail.py` 的 Python 解释器 |
+
+### v1.2.0 新增：高速并行全量邮件摘要（去垃圾/广告后归并日报）& 免终端绑定
+
+- **不再限于招聘邮件**：默认启用 `digest` 模式，**自动过滤垃圾邮件（`X-Spam`）、折扣促销/黑五/优惠券/演出预售/普通 Webinar、营销群发（`List-Unsubscribe`）、登录验证码及黑名单发件人**，其余真实有效邮件（校务科研、会议行程、账务订单、求职面试、个人往来）自动分类并**直接归并展示在「今日简报」的「邮件要点」板块**；也可在设置里切回 `仅收集招聘求职邮件`。
+- **并行批量提速（~10× 加速）**：多邮箱 `ThreadPoolExecutor` 并发巡检、单次 PowerShell 批量解密 DPAPI、默认跳过垃圾箱、按批拉取邮件头（`BODY.PEEK[HEADER.FIELDS]`）并在超出时间窗时提前终止回扫——解决 QQ 邮箱忽略 `SINCE` 导致的慢速回扫问题。
+- **免终端可视化绑定邮箱**：点击顶栏 **`邮箱设置`** 即可选择邮箱预设（QQ 邮箱、网易企业邮/高校邮箱、163、126、Gmail、Outlook 或自定义 IMAP）、查看授权码获取指引、填写并保存，内置 **只读 IMAP 连通性测试**；授权码直传 PowerShell `stdin` 用 **Windows DPAPI** 加密落盘，绝不经过 AI 对话、命令行参数或 Git。
+- **实时后台自动巡检 & 三源日程联动**：看板运行时按配置间隔（默认 `30` 分钟）自动只读巡检，有明确时间/链接的 `面试`/`笔试测评`/`录用Offer`/`日程行程`/`校务科研` 自动进入右栏看板（薄荷绿 `邮件` 标签区分群聊蓝与私聊紫）。参考模板见 [`examples/mailboxes.example.json`](./examples/mailboxes.example.json)。
 
 ---
 
@@ -173,10 +182,10 @@ npm run build:demo   # 重新打包静态互动预览页 docs/index.html
 
 按上方「快速安装」运行 `install.ps1`（Windows）或 `install.sh`（macOS / Linux），脚本会把插件安装到 `~/.gemini/config/plugins/wechat-newsstand` 并自动安装生产依赖。
 
-1. 打开 Antigravity → **Plugins** 页面，找到并启用 **`wechat-newsstand`（微信日报与日程）**。
+1. 打开 Antigravity → **Plugins** 页面，找到并启用 **`wechat-newsstand`（海马体居委会）**。
 2. **是否需要重启？**
    - **微信**：日常安装和使用本插件**不需要重启微信**（微信正常挂后台或关到托盘即可）。**仅当你在上游 `wechat-summary` / `wechat-decrypt` 首次初始化、升级微信版本或切换登录账号时**，才可能需要按上游说明重启/重新登录一次 PC 微信。
-   - **Antigravity**：如果启用后左侧栏或右侧分屏 `+` 菜单**没有立刻刷出「微信日报与日程」**，请**刷新窗口或重启一次 Antigravity 桌面端**；以后一般只需在更新插件代码后切换页面再重开面板即可。
+   - **Antigravity**：如果启用后左侧栏或右侧分屏 `+` 菜单**没有立刻刷出「海马体居委会」**，请**刷新窗口或重启一次 Antigravity 桌面端**；以后一般只需在更新插件代码后切换页面再重开面板即可。
 
 ### 3. 首次接入数据（避免打开侧栏空白）
 
@@ -184,13 +193,13 @@ npm run build:demo   # 重新打包静态互动预览页 docs/index.html
    - 如果你把 `report.json` 放在别的位置，在 `mcp_config.json` 中设置环境变量 `WECHAT_SUMMARY_ROOT` 指向新目录即可。
    - 注意：仓库里的 `examples/demo-data.json` 是在线 Demo 页专用的打包数据，格式与 `report.json` 不同，不要直接放进 `WECHAT_SUMMARY_ROOT` 当日报读入。
 2. 回到 Antigravity 对话中，直接点开插件预置的快捷指令（`suggestedPrompts`），或发一句话让 AI 调用 **`sync_reports_and_schedules`** 同步报告与日程：
-   - *“打开微信日报与日程看板，看看最新简报和即将到期的安排”*
+   - *“打开海马体居委会看板，看看最新简报和即将到期的安排”*
    - *“按 5 分钟极简标准生成昨日常用群日报，并扫描 1 对 1 私聊约定同步到右侧日程看板”*
    - *“生成本周常用群周报并汇总所有未完成的群聊与私聊 Deadline”*
 
 ### 4. 日常使用：三栏看板与「打开即更新」说明
 
-- **打开即自动同步（零 token 消耗）**：每次打开「微信日报与日程」面板时，后端都会**自动扫描一次** `WECHAT_SUMMARY_ROOT` 下新增或修改过的 `report.json`，自动去重写入新日程并同步 `~/.wechat-report/schedules.md`；也可以随时点右上角 **`刷新`** 按钮手动触发一次同步。
+- **打开即自动同步（零 token 消耗）**：每次打开「海马体居委会」面板时，后端都会**自动扫描一次** `WECHAT_SUMMARY_ROOT` 下新增或修改过的 `report.json`，自动去重写入新日程并同步 `~/.wechat-report/schedules.md`；也可以随时点右上角 **`刷新`** 按钮手动触发一次同步。
 - **右上角即时更新（抓取最新微信消息 + 私聊约定）**：由于本面板本身不含大模型调用，若想立刻抓**刚刚收到的新微信消息**、重出极简日报/周报并重扫 1 对 1 私聊约定，直接点右上角：
   - **`出日报`** — 刷新本地微信库 → 生成最新极简群日报 → 扫描 1 对 1 私聊约定 → 同步看板；
   - **`出周报`** — 刷新本地微信库 → 生成本周极简周报 → 核对 1 对 1 私聊约定 → 同步看板；
@@ -251,13 +260,13 @@ npm run build:demo   # 重新打包静态互动预览页 docs/index.html
 **Q1：需要重启微信吗？微信可以关到托盘吗？**
 日常使用**完全不需要重启微信**，微信挂后台或关到托盘、不开启系统弹窗通知、不连接手机都正常运行。本插件本身不接触微信进程；只有在配置上游 `wechat-summary` / `wechat-decrypt`（首次初始化、升级微信版本或切换微信账号）时，才可能需要按上游文档重启或重新登录一次 PC 微信。
 
-**Q2：装完插件后，Antigravity 左侧栏 / 右侧分屏 `+` 菜单看不到「微信日报与日程」怎么办？**
+**Q2：装完插件后，Antigravity 左侧栏 / 右侧分屏 `+` 菜单看不到「海马体居委会」怎么办？**
 按顺序检查：① 是否已在 **Plugins** 页面开启 `wechat-newsstand`；② 开启后**刷新或重启一次 Antigravity 桌面端**；③ 确认 `~/.gemini/config/plugins/wechat-newsstand/` 下存在 `plugin.json`、`mcp_config.json` 与 `dist/app.html`。
 
-**Q3：点开「微信日报与日程」一直卡在加载中 / 白屏 / 加载不出来怎么办？**
+**Q3：点开「海马体居委会」一直卡在加载中 / 白屏 / 加载不出来怎么办？**
 1. 检查 `~/.gemini/config/plugins/wechat-newsstand/dist/app.html` 是否存在且非空，若缺失可在目录内执行 `npm install && npm run build:ui` 重建；
 2. 确认宿主使用的 `node` 版本 `>= 22.5.0`；
-3. 如果你刚修改过 `src/ui/*` 并重新打包，通常不需要重启 Antigravity，**切到其他页面再重新点开「微信日报与日程」** 即可加载新版。
+3. 如果你刚修改过 `src/ui/*` 并重新打包，通常不需要重启 Antigravity，**切到其他页面再重新点开「海马体居委会」** 即可加载新版。
 
 **Q4：启动报错 `Cannot find module 'node:sqlite'` 或语法错误怎么办？**
 本项目直接使用 Node 内置的 `node:sqlite`，要求 **`Node.js >= 22.5.0`**。请运行 `node -v` 检查版本；如果使用了 `nvm` / `fnm` / `volta`，请确保 Antigravity 桌面端启动时读取到的默认 `node` 也是 `>= 22.5.0`。
@@ -305,11 +314,13 @@ npm run build:demo   # 重新打包静态互动预览页 docs/index.html
 
 | 工具名 | 面向 | 作用 |
 | --- | --- | --- |
-| `open_newsstand` | 常驻入口 / Model | 打开左侧栏 / 右侧分屏「微信日报与日程」交互面板 |
+| `open_newsstand` | 常驻入口 / Model | 打开左侧栏 / 右侧分屏「海马体居委会」交互面板 |
 | `sync_reports_and_schedules` | Model | 扫描新生成的 `report.json` 并自动去重入库日程与 `schedules.md` |
 | `manage_schedule` | Model | 增删改查或勾选完成看板中的日程与 Deadline |
 | `get_private_chats` | Model | 只读扫描指定时间窗内的 1 对 1 私聊（自动区分我/对方及小程序/引用卡片） |
-| `ui_*` | App 内部 | 面板内无刷新切期、勾选完成、增删改日程、导出 `.ics` 日历 |
+| `check_mail_watch` | Model | 只读巡检已绑定邮箱，过滤推广广告后将新命中写入看板与日程 |
+| `manage_mail_hub` | Model | 查询/标记邮件命中记录、推送到日程、维护永久拉黑规则（不接触授权码） |
+| `ui_*` | App 内部 | 面板内无刷新切期、勾选完成、增删改日程、邮件处理、可视化邮箱绑定（DPAPI via stdin）、导出 `.ics` |
 
 ---
 

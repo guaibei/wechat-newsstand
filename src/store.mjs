@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
+import { extractSenderDisplay, extractSenderDomainOrEmail } from "./mail.mjs";
 
 export const REPORTS_ROOT =
   process.env.WECHAT_SUMMARY_ROOT ||
@@ -131,6 +132,41 @@ export class NewsstandStore {
         file_path TEXT NOT NULL,
         mtime_ms INTEGER NOT NULL,
         ingested_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS mail_hits (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        dedupe_key TEXT UNIQUE,
+        mailbox_id TEXT NOT NULL DEFAULT '',
+        mailbox_label TEXT NOT NULL DEFAULT '',
+        folder TEXT NOT NULL DEFAULT '',
+        uid TEXT NOT NULL DEFAULT '',
+        received_at TEXT NOT NULL DEFAULT '',
+        sender TEXT NOT NULL DEFAULT '',
+        sender_short TEXT NOT NULL DEFAULT '',
+        subject TEXT NOT NULL DEFAULT '',
+        category TEXT NOT NULL DEFAULT '其他招聘',
+        snippet TEXT NOT NULL DEFAULT '',
+        meeting_links_json TEXT NOT NULL DEFAULT '[]',
+        time_hints_json TEXT NOT NULL DEFAULT '[]',
+        status TEXT NOT NULL DEFAULT 'new',
+        schedule_id INTEGER,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_mail_status ON mail_hits(status, received_at DESC);
+
+      CREATE TABLE IF NOT EXISTS mail_ignored_rules (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        pattern TEXT UNIQUE NOT NULL,
+        note TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS mail_meta (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
       );
     `);
   }
@@ -271,21 +307,294 @@ export class NewsstandStore {
     };
   }
 
-  getReportDetail(reportId = null) {
+  setMailMeta(key, value) {
+    this.db
+      .prepare(
+        "INSERT INTO mail_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"
+      )
+      .run(String(key), String(value ?? ""));
+  }
+
+  getMailMeta(key, fallback = "") {
+    const row = this.db.prepare("SELECT value FROM mail_meta WHERE key = ?").get(String(key));
+    return row ? row.value : fallback;
+  }
+
+  getMailMetaAll() {
+    const rows = this.db.prepare("SELECT key, value FROM mail_meta").all();
+    const map = {};
+    for (const r of rows) map[r.key] = r.value;
+    let mailboxes = [];
+    try {
+      mailboxes = JSON.parse(map.last_mailboxes_json || "[]");
+    } catch {
+      mailboxes = [];
+    }
+    return {
+      lastCheckAt: map.last_check_at || "",
+      lastStatus: map.last_status || "idle",
+      lastMessage: map.last_message || "",
+      lastMailboxes: mailboxes,
+    };
+  }
+
+  _hydrateMailRow(row) {
+    if (!row) return null;
+    let meetingLinks = [];
+    let timeHints = [];
+    try {
+      meetingLinks = JSON.parse(row.meeting_links_json || "[]");
+    } catch {
+      meetingLinks = [];
+    }
+    try {
+      timeHints = JSON.parse(row.time_hints_json || "[]");
+    } catch {
+      timeHints = [];
+    }
+    return {
+      id: row.id,
+      mailbox_id: row.mailbox_id,
+      mailbox_label: row.mailbox_label,
+      folder: row.folder,
+      uid: row.uid,
+      received_at: row.received_at,
+      sender: row.sender,
+      sender_short: row.sender_short || extractSenderDisplay(row.sender),
+      subject: row.subject,
+      category: row.category,
+      snippet: row.snippet,
+      meeting_links: meetingLinks,
+      time_hints: timeHints,
+      status: row.status,
+      schedule_id: row.schedule_id || null,
+      created_at: row.created_at,
+      updated_at: row.updated_at,
+    };
+  }
+
+  listMailHits(status = "all") {
+    const where = status && status !== "all" ? "WHERE status = ?" : "";
+    const sql = `
+      SELECT * FROM mail_hits
+      ${where}
+      ORDER BY received_at DESC, id DESC
+      LIMIT 200
+    `;
+    const rows =
+      status && status !== "all"
+        ? this.db.prepare(sql).all(status)
+        : this.db.prepare(sql).all();
+    return rows.map((r) => this._hydrateMailRow(r));
+  }
+
+  ingestMailResult(result) {
+    const now = formatLocalIso();
+    this.setMailMeta("last_check_at", result?.checked_at || now.slice(0, 16).replace("T", " "));
+    this.setMailMeta("last_status", result?.status || "ok");
+    this.setMailMeta("last_message", result?.message || "");
+    this.setMailMeta("last_mailboxes_json", JSON.stringify(result?.mailboxes || []));
+
+    const hits = Array.isArray(result?.new_hits) ? result.new_hits : [];
+    const insertedHits = [];
+    let createdSchedules = 0;
+
+    for (const h of hits) {
+      const mbId = String(h.mailbox || "").trim();
+      const folder = String(h.folder || "INBOX").trim();
+      const uid = String(h.uid || "").trim();
+      const uv = String(h.uidvalidity || "").trim();
+      const keySrc = uid
+        ? `${mbId}|${folder}|${uv}|${uid}`
+        : `${mbId}|${h.date || ""}|${h.from || ""}|${h.subject || ""}`;
+      const dedupeKey = crypto.createHash("sha1").update(keySrc).digest("hex");
+      const senderShort = extractSenderDisplay(h.from || "");
+      const links = Array.isArray(h.meeting_links) ? h.meeting_links : [];
+      const times = Array.isArray(h.time_hints) ? h.time_hints : [];
+
+      const existing = this.db.prepare("SELECT id FROM mail_hits WHERE dedupe_key = ?").get(dedupeKey);
+      if (existing) continue;
+
+      const info = this.db
+        .prepare(`
+          INSERT INTO mail_hits (
+            dedupe_key, mailbox_id, mailbox_label, folder, uid, received_at,
+            sender, sender_short, subject, category, snippet,
+            meeting_links_json, time_hints_json, status, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?)
+        `)
+        .run(
+          dedupeKey,
+          mbId,
+          String(h.mailbox_label || mbId).trim(),
+          folder,
+          uid,
+          String(h.date || "").trim(),
+          String(h.from || "").trim(),
+          senderShort,
+          String(h.subject || "").trim(),
+          String(h.category || "其他招聘").trim(),
+          String(h.snippet || "").trim().slice(0, 600),
+          JSON.stringify(links),
+          JSON.stringify(times),
+          now,
+          now
+        );
+
+      const newId = Number(info.lastInsertRowid);
+      const shouldAutoSchedule =
+        ["面试", "笔试测评", "录用Offer"].includes(h.category) ||
+        (["进度通知", "日程行程", "校务科研"].includes(h.category) && (links.length > 0 || times.length > 0));
+      if (shouldAutoSchedule) {
+        const res = this.promoteMailToSchedule(newId, { fromAuto: true });
+        if (res?.created) createdSchedules++;
+      }
+      insertedHits.push(this._hydrateMailRow(this.db.prepare("SELECT * FROM mail_hits WHERE id = ?").get(newId)));
+    }
+
+    if (createdSchedules > 0) {
+      this.writeSchedulesMarkdown();
+    }
+    return { insertedHits, createdSchedules };
+  }
+
+  updateMailStatus(id, status) {
+    const allowed = ["new", "handled", "ignored"];
+    const next = allowed.includes(status) ? status : "handled";
+    const cur = this.db.prepare("SELECT * FROM mail_hits WHERE id = ?").get(Number(id));
+    if (!cur) return null;
+    this.db
+      .prepare("UPDATE mail_hits SET status = ?, updated_at = ? WHERE id = ?")
+      .run(next, formatLocalIso(), Number(id));
+    return this._hydrateMailRow(this.db.prepare("SELECT * FROM mail_hits WHERE id = ?").get(Number(id)));
+  }
+
+  promoteMailToSchedule(id, { fromAuto = false } = {}) {
+    const row = this.db.prepare("SELECT * FROM mail_hits WHERE id = ?").get(Number(id));
+    if (!row) return null;
+    const hit = this._hydrateMailRow(row);
+    const baseYear = Number((hit.received_at || "").slice(0, 4)) || new Date().getFullYear();
+    const timeBlob = [...hit.time_hints, hit.subject].join(" ");
+    const dueAt = parseDueIso(timeBlob, baseYear);
+    const dueDisplay =
+      hit.time_hints[0] ||
+      (dueAt ? dueAt.slice(0, 10) : hit.category === "面试" ? "待确认时间" : "来自邮件");
+    const kind =
+      ["面试", "日程行程"].includes(hit.category)
+        ? "event"
+        : ["笔试测评", "录用Offer", "校务科研"].includes(hit.category)
+          ? "deadline"
+          : "todo";
+    const priority = ["面试", "笔试测评", "录用Offer", "日程行程"].includes(hit.category) ? "high" : "medium";
+    const notesParts = [
+      hit.category ? `[${hit.category}]` : "",
+      hit.meeting_links.length ? `链接：${hit.meeting_links.join(" / ")}` : "",
+      hit.snippet ? hit.snippet.slice(0, 140) : "",
+    ].filter(Boolean);
+    const shortName = (hit.sender_short || hit.sender || "邮件").slice(0, 24);
+    const res = this.upsertSchedule(
+      {
+        title: `[${hit.category}] ${hit.subject || shortName}`.slice(0, 120),
+        kind,
+        due_at: dueAt,
+        due_display: dueDisplay,
+        priority,
+        owner: DEFAULT_OWNER,
+        source_group: `邮件 · ${shortName}`,
+        notes: notesParts.join(" · "),
+      },
+      { fromReport: fromAuto }
+    );
+    if (res?.schedule?.id) {
+      this.db
+        .prepare("UPDATE mail_hits SET schedule_id = ?, updated_at = ? WHERE id = ?")
+        .run(res.schedule.id, formatLocalIso(), hit.id);
+    }
+    return { ...res, mail: this._hydrateMailRow(this.db.prepare("SELECT * FROM mail_hits WHERE id = ?").get(hit.id)) };
+  }
+
+  listIgnoredRules() {
+    return this.db.prepare("SELECT * FROM mail_ignored_rules ORDER BY pattern ASC").all();
+  }
+
+  syncIgnoredRulesFromList(patterns) {
+    const now = formatLocalIso();
+    for (const p of patterns || []) {
+      const norm = String(p || "").trim().toLowerCase();
+      if (!norm) continue;
+      this.db
+        .prepare("INSERT OR IGNORE INTO mail_ignored_rules (pattern, note, created_at) VALUES (?, '', ?)")
+        .run(norm, now);
+    }
+  }
+
+  addIgnoredRule(pattern, note = "") {
+    const norm = String(pattern || "").trim().toLowerCase();
+    if (!norm) return null;
+    this.db
+      .prepare(
+        "INSERT INTO mail_ignored_rules (pattern, note, created_at) VALUES (?, ?, ?) ON CONFLICT(pattern) DO UPDATE SET note = CASE WHEN excluded.note <> '' THEN excluded.note ELSE mail_ignored_rules.note END"
+      )
+      .run(norm, String(note || "").trim(), formatLocalIso());
+    return norm;
+  }
+
+  removeIgnoredRule(pattern) {
+    const norm = String(pattern || "").trim().toLowerCase();
+    if (!norm) return false;
+    const res = this.db.prepare("DELETE FROM mail_ignored_rules WHERE pattern = ?").run(norm);
+    return Number(res.changes) > 0;
+  }
+
+  ignoreSenderByMailId(id, customPattern = "") {
+    const row = this.db.prepare("SELECT * FROM mail_hits WHERE id = ?").get(Number(id));
+    if (!row) return null;
+    const pattern = String(customPattern || extractSenderDomainOrEmail(row.sender)).trim().toLowerCase();
+    if (!pattern) return null;
+    this.addIgnoredRule(pattern, `从邮件「${String(row.subject || "").slice(0, 30)}」拉黑`);
+    // Mark all hits matching this pattern as ignored
+    const now = formatLocalIso();
+    const allNew = this.db.prepare("SELECT id, sender FROM mail_hits WHERE status <> 'ignored'").all();
+    let ignoredCount = 0;
+    for (const item of allNew) {
+      if (String(item.sender || "").toLowerCase().includes(pattern)) {
+        this.db.prepare("UPDATE mail_hits SET status = 'ignored', updated_at = ? WHERE id = ?").run(now, item.id);
+        ignoredCount++;
+      }
+    }
+    return { pattern, ignoredCount };
+  }
+
+  getMailBundle() {
+    const hits = this.listMailHits("all");
+    const pendingCount = hits.filter((h) => h.status === "new").length;
+    return {
+      hits,
+      pendingCount,
+      meta: this.getMailMetaAll(),
+      ignoredRules: this.listIgnoredRules(),
+    };
+  }
+
+  getReportDetail(reportId = null, extraMail = null) {
     const syncRes = this.syncReportsAndIngestSchedules();
     const target = reportId
       ? syncRes.rawMap.get(reportId) || (syncRes.reports[0] && syncRes.rawMap.get(syncRes.reports[0].id))
       : syncRes.reports[0] && syncRes.rawMap.get(syncRes.reports[0].id);
+    const mail = this.getMailBundle();
+    if (extraMail) mail.config = extraMail;
 
     return {
       reports: syncRes.reports,
       activeReport: target ? { ...target, _raw: undefined, detail: target._raw } : null,
       schedules: this.listSchedules("all"),
+      mail,
       stats: {
         reportCount: syncRes.reports.length,
         dailyCount: syncRes.reports.filter((r) => r.period === "daily").length,
         weeklyCount: syncRes.reports.filter((r) => r.period === "weekly").length,
         pendingSchedules: this.listSchedules("pending").length,
+        pendingMails: mail.pendingCount,
         reportsRoot: REPORTS_ROOT,
         schedulesMdPath: SCHEDULES_MD_PATH,
       },
@@ -413,9 +722,9 @@ export class NewsstandStore {
       const pending = this.listSchedules("pending");
       const done = this.listSchedules("done");
       const lines = [
-        "# 微信日报与日程｜待办与 Deadline 清单",
+        "# 海马体居委会｜待办与 Deadline 清单",
         "",
-        `> 自动同步自每期微信日报/周报与私聊约定，最近更新：${formatLocalIso()}`,
+        `> 自动同步自每期微信日报/周报、私聊约定与招聘邮件，最近更新：${formatLocalIso()}`,
         "",
         `## 进行中（${pending.length}）`,
         "",

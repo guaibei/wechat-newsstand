@@ -1,8 +1,8 @@
 {
   "name": "wechat-newsstand",
-  "displayName": "微信日报与日程",
-  "version": "1.0.0",
-  "description": "基于 wechat-summary 本地只读生态优化改良的反重力常驻侧栏 MCP App 插件：以零黑底极简手写风 5 分钟读完群日报/周报、自动过滤已办结项，并新增群聊+1对1私聊统一日程看板与 .ics 导出。",
+  "displayName": "海马体居委会",
+  "version": "1.2.0",
+  "description": "统一的本地只读 AI 信息中转台 MCP App 插件：5 分钟极简微信群日报/周报、并行高速邮件摘要（自动过滤垃圾/广告/验证码后归并入日报，支持可视化绑定邮箱与 DPAPI 加密）、以及群聊+1对1私聊+邮件三源日程看板与 .ics 导出。",
   "author": {
     "name": "guaibei",
     "url": "https://github.com/guaibei"
@@ -11,8 +11,8 @@
   "repository": "https://github.com/guaibei/wechat-newsstand",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "打开微信日报与日程看板，看看最新简报和即将到期的安排",
-    "按 5 分钟极简标准生成昨日常用群日报，并扫描 1 对 1 私聊约定同步到右侧日程看板",
-    "生成本周常用群周报并汇总所有未完成的群聊与私聊 Deadline"
+    "打开海马体居委会看板，查看最新简报、待处理邮件和即将到期的安排",
+    "按 5 分钟极简标准生成昨日常用群日报，扫描 1 对 1 私聊约定并巡检已绑定邮箱同步到看板",
+    "帮我检查邮箱里有没有新的面试、笔试或 Offer 邮件，并把时间同步到日程看板"
   ]
 }

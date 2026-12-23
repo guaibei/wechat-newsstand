@@ -9,4 +9,9 @@ data/
 .DS_Store
 Thumbs.db
 schedules.md
+mailboxes.json
+state.json
+*.dpapi
+__pycache__/
+*.pyc
 *.log

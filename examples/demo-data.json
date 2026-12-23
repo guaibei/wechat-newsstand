@@ -243,6 +243,69 @@
       "owner": "我",
       "source_group": "私聊 · 许念",
       "notes": "已在私聊发出压缩包，自动归档至已完成"
+    },
+    {
+      "id": 8,
+      "title": "[面试] 星云芯片 AI+EDA 实习生一面邀请",
+      "kind": "event",
+      "priority": "high",
+      "status": "pending",
+      "relative_days": 4,
+      "due_hour": 14,
+      "due_minute": 30,
+      "show_time": true,
+      "owner": "我",
+      "source_group": "邮件 · 星云芯片 HR",
+      "notes": "自动从学校邮箱识别并入库 · 附在线会议链接"
     }
-  ]
+  ],
+  "mail": {
+    "auto_poll_minutes": 30,
+    "ignored_senders": ["openrouter.ai", "mail.skylum.com", "worldofwalker.com"],
+    "mailboxes": [
+      {
+        "id": "edu_mail",
+        "label": "学校邮箱（Demo）",
+        "user": "student@example.edu.cn",
+        "host": "imaphz.qiye.163.com",
+        "port": 993,
+        "preset": "qiye163",
+        "imap_id": true,
+        "enabled": true,
+        "has_secret": true
+      }
+    ],
+    "hits": [
+      {
+        "id": 1,
+        "mailbox_id": "edu_mail",
+        "mailbox_label": "学校邮箱",
+        "received_at": "2026-12-23 14:18",
+        "sender": "星云芯片 HR <hr@nebula-chip.example>",
+        "sender_short": "星云芯片 HR",
+        "subject": "面试邀请：AI+EDA 实习生一面",
+        "category": "面试",
+        "snippet": "您好，感谢投递星云芯片。诚邀您参加线上一面，时长约 45 分钟，请提前调试麦克风与会议链接。",
+        "meeting_links": ["https://meeting.tencent.com/dm/demo-room"],
+        "time_hints": ["4 天后 14:30"],
+        "status": "new",
+        "schedule_id": 8
+      },
+      {
+        "id": 2,
+        "mailbox_id": "edu_mail",
+        "mailbox_label": "学校邮箱",
+        "received_at": "2026-12-22 20:05",
+        "sender": "学院教务办公室 <jwb@example.edu.cn>",
+        "sender_short": "学院教务办公室",
+        "subject": "春季助研岗位系统填报与门禁卡换发提醒",
+        "category": "校务科研",
+        "snippet": "请各位同学于本周五前登录综合服务系统提交春季助研申请，并关注课题组统一门禁换发登记表。",
+        "meeting_links": [],
+        "time_hints": ["本周五前截止"],
+        "status": "new",
+        "schedule_id": null
+      }
+    ]
+  }
 }

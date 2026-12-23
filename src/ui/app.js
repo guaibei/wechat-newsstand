@@ -1,23 +1,41 @@
 import { App } from "@modelcontextprotocol/ext-apps";
 
 const IS_DEMO = Boolean(typeof window !== "undefined" && window.__NEWSSTAND_DEMO__);
-const app = IS_DEMO ? null : new App({ name: "微信日报与日程", version: "1.0.0" }, {});
+const app = IS_DEMO ? null : new App({ name: "海马体居委会", version: "1.2.0" }, {});
 
 const FONT_SIZES = [14, 15.5, 17.5];
+const DEMO_PRESETS = [
+  { id: "qq", name: "QQ 邮箱", host: "imap.qq.com", port: 993, imap_id: false, hint: "登录 mail.qq.com → 设置 → 账号 → 开启 IMAP/SMTP 服务 → 生成 16 位授权码。" },
+  { id: "qiye163", name: "网易企业邮 / 高校邮箱", host: "imaphz.qiye.163.com", port: 993, imap_id: true, hint: "登录网页版企业邮 → 设置 → 账号与安全 → 客户端 → 生成授权码（勿填网页登录密码）。" },
+  { id: "163", name: "网易 163 邮箱", host: "imap.163.com", port: 993, imap_id: true, hint: "登录 mail.163.com → 设置 → POP3/SMTP/IMAP → 开启 IMAP → 新增授权密码。" },
+  { id: "gmail", name: "Gmail", host: "imap.gmail.com", port: 993, imap_id: false, hint: "开启 Google 两步验证 → 安全性 → 生成 16 位应用专用密码。" },
+  { id: "outlook", name: "Outlook / Hotmail", host: "outlook.office365.com", port: 993, imap_id: false, hint: "确认账户已开启 IMAP 访问，若开启双重验证请使用应用专用密码。" },
+  { id: "custom", name: "自定义 IMAP", host: "", port: 993, imap_id: false, hint: "填写邮箱服务商提供的 IMAP SSL 服务器地址与端口（通常 993）。" },
+];
+
 const state = {
   data: null,
   loading: true,
   busy: false,
+  mailBusy: false,
   error: null,
   fontIdx: 1,
   periodFilter: "all",
   groupFilter: "all",
   search: "",
+  centerMode: "paper", // "paper" | "mail"
+  mailStatusFilter: "new", // "new" | "all" | "handled" | "ignored"
+  mailCatFilter: "all",
   narrowTab: "paper",
   showAddForm: false,
   editingSched: null,
   showDone: false,
   icsModal: null,
+  mailSettingsOpen: false,
+  mailSettingsTab: "accounts", // "accounts" | "rules"
+  editingMailbox: null, // null | { isNew, id, label, user, host, port, preset, imap_id, enabled, has_secret }
+  showSecret: false,
+  testBadges: {}, // { [mbId]: { ok: bool, text: string } }
   toast: "",
   hostCaps: {},
 };
@@ -79,9 +97,46 @@ function hydrateDemoStore(rawDemo) {
     return item;
   });
 
+  const mailHits = (rawDemo.mail?.hits || []).map((h, idx) => ({
+    id: h.id || idx + 1,
+    mailbox_id: h.mailbox_id || "edu_mail",
+    mailbox_label: h.mailbox_label || "学校邮箱",
+    received_at: h.received_at || `${formatDateYmd(yesterday)} 14:30`,
+    sender: h.sender || "HR <hr@example.com>",
+    sender_short: h.sender_short || "招聘团队",
+    subject: h.subject || "面试通知",
+    category: h.category || "进度通知",
+    snippet: h.snippet || "",
+    meeting_links: h.meeting_links || [],
+    time_hints: h.time_hints || [],
+    status: h.status || "new",
+    schedule_id: h.schedule_id || null,
+  }));
+
   return {
     reports,
     schedules,
+    mailHits,
+    mailConfig: {
+      configPath: "~/.intern-mail-watch/mailboxes.json（Demo 模拟）",
+      platform: "win32",
+      supportsDpapi: true,
+      presets: DEMO_PRESETS,
+      mode: "digest",
+      scan_junk: false,
+      auto_poll_minutes: rawDemo.mail?.auto_poll_minutes ?? 30,
+      default_lookback_days: 7,
+      ignored_senders: [...(rawDemo.mail?.ignored_senders || ["openrouter.ai", "mail.skylum.com"])],
+      extra_keywords: [],
+      ledger_md_path: "",
+      mailboxes: [...(rawDemo.mail?.mailboxes || [])],
+    },
+    mailMeta: {
+      lastCheckAt: `${formatDateYmd(now)} 09:00`,
+      lastStatus: "ok",
+      lastMessage: "",
+      lastMailboxes: [],
+    },
     nextId: schedules.reduce((m, s) => Math.max(m, s.id), 0) + 1,
     repoUrl: rawDemo.repoUrl || "https://github.com/guaibei/wechat-newsstand",
   };
@@ -97,15 +152,24 @@ function demoBuildPayload(reportId = null) {
     const bd = b.due_at ? new Date(b.due_at).getTime() : Number.MAX_SAFE_INTEGER;
     return ad - bd;
   });
+  const pendingMails = demoStore.mailHits.filter((h) => h.status === "new").length;
   return {
     reports,
     activeReport: target,
     schedules: sortedSchedules,
+    mail: {
+      hits: [...demoStore.mailHits],
+      pendingCount: pendingMails,
+      meta: { ...demoStore.mailMeta },
+      ignoredRules: demoStore.mailConfig.ignored_senders.map((p, i) => ({ id: i + 1, pattern: p })),
+      config: JSON.parse(JSON.stringify(demoStore.mailConfig)),
+    },
     stats: {
       reportCount: reports.length,
       dailyCount: reports.filter((r) => r.period === "daily").length,
       weeklyCount: reports.filter((r) => r.period === "weekly").length,
       pendingSchedules: sortedSchedules.filter((s) => s.status === "pending").length,
+      pendingMails,
     },
     syncInfo: { syncedReports: 0, newSchedules: 0 },
   };
@@ -159,7 +223,7 @@ function showToast(msg) {
   toastTimer = setTimeout(() => {
     state.toast = "";
     render();
-  }, 2400);
+  }, 2800);
 }
 
 function esc(s) {
@@ -175,14 +239,51 @@ function applyFontSize() {
   document.documentElement.style.setProperty("--base-size", `${FONT_SIZES[state.fontIdx]}px`);
 }
 
+function sourceTagClass(source) {
+  const s = String(source || "");
+  if (s.startsWith("私聊")) return "private";
+  if (s.startsWith("邮件")) return "mail";
+  return "group";
+}
+
+function mailCatClass(cat) {
+  if (cat === "面试") return { card: "cat-interview", tag: "rose" };
+  if (cat === "笔试测评") return { card: "cat-test", tag: "amber" };
+  if (cat === "录用Offer") return { card: "cat-offer", tag: "green" };
+  if (cat === "校务科研") return { card: "cat-school", tag: "private" };
+  if (cat === "日程行程") return { card: "cat-schedule", tag: "group" };
+  if (cat === "账务订单") return { card: "cat-bill", tag: "amber" };
+  if (cat === "感谢信拒信") return { card: "cat-reject", tag: "" };
+  if (cat === "进度通知") return { card: "", tag: "group" };
+  return { card: "", tag: "mail" };
+}
+
+function emailsForReport(data, activeReport) {
+  const hits = (data.mail?.hits || []).filter((h) => h.status !== "ignored");
+  if (!hits.length) return [];
+  const isLatest = (data.reports?.[0]?.id || null) === activeReport?.id;
+  const sinceStr = String(activeReport?.since || "").slice(0, 10);
+  const untilStr = String(activeReport?.until || "").slice(0, 10);
+  const matched = hits.filter((h) => {
+    const d = String(h.received_at || "").slice(0, 10);
+    if (!d) return isLatest;
+    if (sinceStr && untilStr) {
+      if (d >= sinceStr && d <= untilStr) return true;
+    } else if (sinceStr && d >= sinceStr) {
+      return true;
+    }
+    return isLatest && h.status === "new";
+  });
+  const list = matched.length ? matched : isLatest ? hits.slice(0, 6) : [];
+  return list
+    .filter((h) => matchesFilter(`${h.subject} ${h.sender} ${h.snippet} ${h.category}`, ""))
+    .slice(0, 10);
+}
+
 function dueBadge(sched) {
-  if (!sched.due_at) {
-    return { text: sched.due_display || "待定", cls: "" };
-  }
+  if (!sched.due_at) return { text: sched.due_display || "待定", cls: "" };
   const due = new Date(sched.due_at);
-  if (Number.isNaN(due.getTime())) {
-    return { text: sched.due_display || sched.due_at, cls: "" };
-  }
+  if (Number.isNaN(due.getTime())) return { text: sched.due_display || sched.due_at, cls: "" };
   const label = sched.due_display || sched.due_at.slice(0, 10);
   if (sched.status === "done") return { text: label, cls: "" };
   const diffMs = due.getTime() - Date.now();
@@ -245,13 +346,96 @@ async function callServer(name, args = {}) {
       render();
       return state.data;
     }
-    if (name === "ui_export_ics") {
-      return demoBuildIcs();
+    if (name === "ui_export_ics") return demoBuildIcs();
+    if (name === "ui_check_mail") {
+      const now = new Date();
+      demoStore.mailMeta.lastCheckAt = `${formatDateYmd(now)} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      state.data = demoBuildPayload(args.active_report_id || null);
+      return { ...state.data, mailCheckResult: { status: "ok", ingested_count: 0, created_schedules: 0, checked_at: demoStore.mailMeta.lastCheckAt } };
+    }
+    if (name === "ui_mail_action") {
+      const hit = demoStore.mailHits.find((h) => h.id === args.id);
+      if (hit) {
+        if (args.action === "set_status") hit.status = args.status || "handled";
+        if (args.action === "promote") {
+          const sid = demoStore.nextId++;
+          demoStore.schedules.push({
+            id: sid,
+            title: `[${hit.category}] ${hit.subject}`,
+            kind: hit.category === "面试" ? "event" : "deadline",
+            due_at: null,
+            due_display: hit.time_hints[0] || "来自邮件",
+            priority: "high",
+            status: "pending",
+            owner: "我",
+            source_group: `邮件 · ${hit.sender_short}`,
+            notes: hit.snippet.slice(0, 120),
+          });
+          hit.schedule_id = sid;
+        }
+        if (args.action === "ignore_sender") {
+          const m = hit.sender.match(/@([a-z0-9.-]+)/i);
+          const pat = (m ? m[1] : hit.sender_short).toLowerCase();
+          if (!demoStore.mailConfig.ignored_senders.includes(pat)) {
+            demoStore.mailConfig.ignored_senders.push(pat);
+          }
+          hit.status = "ignored";
+        }
+      }
+      state.data = demoBuildPayload(args.active_report_id || null);
+      return { ...state.data, mailActionResult: { pattern: args.pattern || "demo" } };
+    }
+    if (name === "ui_save_mailbox") {
+      const mbId = args.id || `demo_${Date.now().toString(36).slice(-4)}`;
+      const entry = {
+        id: mbId,
+        label: args.label,
+        user: args.user,
+        host: args.host,
+        port: args.port || 993,
+        preset: args.preset || "custom",
+        imap_id: Boolean(args.imap_id),
+        enabled: args.enabled !== false,
+        has_secret: Boolean(args.secret) || true,
+      };
+      const idx = demoStore.mailConfig.mailboxes.findIndex((m) => m.id === mbId);
+      if (idx >= 0) demoStore.mailConfig.mailboxes[idx] = entry;
+      else demoStore.mailConfig.mailboxes.push(entry);
+      state.data = demoBuildPayload(args.active_report_id || null);
+      return { ...state.data, savedMailboxId: mbId, testResult: { status: "ok", mailboxes: [{ mailbox: mbId, status: "ok" }] } };
+    }
+    if (name === "ui_test_mailbox") {
+      state.data = demoBuildPayload(args.active_report_id || null);
+      return { ...state.data, testResult: { status: "ok", mailboxes: [{ mailbox: args.id, status: "ok" }] } };
+    }
+    if (name === "ui_delete_mailbox") {
+      demoStore.mailConfig.mailboxes = demoStore.mailConfig.mailboxes.filter((m) => m.id !== args.id);
+      state.data = demoBuildPayload(args.active_report_id || null);
+      return state.data;
+    }
+    if (name === "ui_save_mail_settings") {
+      if (args.mode === "digest" || args.mode === "recruit_only") demoStore.mailConfig.mode = args.mode;
+      if (args.scan_junk !== undefined) demoStore.mailConfig.scan_junk = Boolean(args.scan_junk);
+      if (args.auto_poll_minutes !== undefined) demoStore.mailConfig.auto_poll_minutes = args.auto_poll_minutes;
+      if (args.default_lookback_days !== undefined) demoStore.mailConfig.default_lookback_days = args.default_lookback_days;
+      if (args.ledger_md_path !== undefined) demoStore.mailConfig.ledger_md_path = args.ledger_md_path;
+      if (args.add_ignored) {
+        const p = args.add_ignored.trim().toLowerCase();
+        if (p && !demoStore.mailConfig.ignored_senders.includes(p)) demoStore.mailConfig.ignored_senders.push(p);
+      }
+      if (args.remove_ignored) {
+        const p = args.remove_ignored.trim().toLowerCase();
+        demoStore.mailConfig.ignored_senders = demoStore.mailConfig.ignored_senders.filter((x) => x !== p);
+      }
+      state.data = demoBuildPayload(args.active_report_id || null);
+      return state.data;
     }
     return null;
   }
 
-  state.busy = true;
+  const isMail = name === "ui_check_mail" || name === "ui_test_mailbox";
+  if (isMail) state.mailBusy = true;
+  else state.busy = true;
   render();
   try {
     const res = await app.callServerTool({ name, arguments: args });
@@ -267,7 +451,8 @@ async function callServer(name, args = {}) {
     showToast(`调用失败：${err?.message || err}`);
     return null;
   } finally {
-    state.busy = false;
+    if (isMail) state.mailBusy = false;
+    else state.busy = false;
     render();
   }
 }
@@ -276,7 +461,7 @@ function renderArchive(data) {
   const reports = (data.reports || []).filter((r) =>
     state.periodFilter === "all" ? true : r.period === state.periodFilter
   );
-  const activeId = data.activeReport?.id;
+  const activeId = state.centerMode === "paper" ? data.activeReport?.id : null;
   return `
     <aside class="archive-col ${state.narrowTab !== "archive" ? "col-hidden-narrow" : ""}">
       <div class="col-heading">
@@ -316,9 +501,7 @@ function renderArchive(data) {
 }
 
 function matchesFilter(text, chatName) {
-  if (state.groupFilter !== "all" && chatName && chatName !== state.groupFilter) {
-    return false;
-  }
+  if (state.groupFilter !== "all" && chatName && chatName !== state.groupFilter) return false;
   const q = state.search.trim().toLowerCase();
   if (!q) return true;
   return String(text || "").toLowerCase().includes(q);
@@ -328,11 +511,177 @@ function isResolvedNoise(text) {
   return /已办结|已扫码完成|无需再跟进|已回复解决|已完成/.test(String(text || ""));
 }
 
+function renderModeSwitch(data) {
+  const pendingMails = data.mail?.pendingCount || 0;
+  return `
+    <div style="display:flex; justify-content:center;">
+      <div class="mode-switch">
+        <button class="mode-btn ${state.centerMode === "paper" ? "active" : ""}" data-action="center-mode" data-val="paper">
+          📰 今日简报
+        </button>
+        <button class="mode-btn ${state.centerMode === "mail" ? "active" : ""}" data-action="center-mode" data-val="mail">
+          📬 邮件
+          <span class="count-pill ${pendingMails > 0 ? "" : "muted"}">${pendingMails}</span>
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function renderMailHub(data) {
+  const mail = data.mail || { hits: [], pendingCount: 0, meta: {}, config: { mailboxes: [] } };
+  const cfg = mail.config || { mailboxes: [], auto_poll_minutes: 30 };
+  const mbs = cfg.mailboxes || [];
+  const meta = mail.meta || {};
+  const allHits = mail.hits || [];
+
+  const filtered = allHits.filter((h) => {
+    if (state.mailStatusFilter !== "all" && h.status !== state.mailStatusFilter) return false;
+    if (state.mailCatFilter !== "all" && h.category !== state.mailCatFilter) return false;
+    return matchesFilter(`${h.subject} ${h.sender} ${h.snippet} ${h.category}`, "");
+  });
+
+  const cats = ["all", "面试", "笔试测评", "录用Offer", "校务科研", "日程行程", "进度通知", "账务订单", "感谢信拒信", "重要邮件"];
+  const modeLabel = cfg.mode === "recruit_only" ? "仅看招聘" : "全量去广告";
+  return `
+    <main class="paper ${state.narrowTab !== "paper" ? "col-hidden-narrow" : ""}">
+      ${renderModeSwitch(data)}
+
+      <div class="mail-head-bar">
+        <div>
+          <h1 class="masthead-title" style="font-size:21px; text-align:left;">邮件中转台（已过滤垃圾与广告）</h1>
+          <div class="mail-status-line">
+            <span>已绑 <strong>${mbs.length}</strong> 个邮箱</span>
+            <span>·</span>
+            <span>模式：${modeLabel}</span>
+            <span>·</span>
+            <span>自动巡检：${cfg.auto_poll_minutes > 0 ? `每 ${cfg.auto_poll_minutes} 分钟` : "已关闭"}</span>
+            ${meta.lastCheckAt ? `<span>·</span><span>上次查邮：${esc(meta.lastCheckAt)}</span>` : ""}
+          </div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="teal" data-action="check-mail" ${state.mailBusy ? "disabled" : ""}>
+            ${state.mailBusy ? "巡检中…" : "立即查邮件"}
+          </button>
+          <button data-action="open-mail-settings">邮箱设置</button>
+        </div>
+      </div>
+
+      ${
+        !mbs.length
+          ? `
+        <div class="mail-setup-banner">
+          <div>
+            <div style="font-family:var(--font-hand); font-weight:700; color:var(--teal);">还没有绑定邮箱</div>
+            <div style="font-size:13px; color:var(--ink-secondary);">点右侧按钮直接在界面里绑定 QQ 邮箱、北大/企业邮或 Gmail（无需终端命令），授权码本机 DPAPI 加密保存。</div>
+          </div>
+          <button class="teal" data-action="open-add-mailbox">+ 绑定第一个邮箱</button>
+        </div>`
+          : ""
+      }
+
+      ${
+        meta.lastStatus === "partial_or_error" && meta.lastMessage
+          ? `<div class="hint-box" style="border-color:var(--rose-border); background:var(--rose-soft); margin-bottom:12px;">⚠ ${esc(meta.lastMessage)}</div>`
+          : ""
+      }
+
+      <div class="search-bar" style="margin-bottom:10px;">
+        <input id="paper-search" type="text" placeholder="搜索公司、主题或正文摘要..." value="${esc(state.search)}" style="flex:1; min-width:160px;" />
+        <div class="filter-row" style="flex-wrap:wrap;">
+          ${[
+            ["new", `待处理 (${mail.pendingCount || 0})`],
+            ["all", `全部 (${allHits.length})`],
+            ["handled", "已处理"],
+            ["ignored", "已忽略"],
+          ]
+            .map(
+              ([k, lbl]) =>
+                `<button class="chip ${state.mailStatusFilter === k ? "active" : ""}" data-action="mail-status-filter" data-val="${k}">${lbl}</button>`
+            )
+            .join("")}
+        </div>
+      </div>
+
+      <div class="filter-row" style="flex-wrap:wrap; margin-bottom:14px;">
+        ${cats
+          .map(
+            (c) =>
+              `<button class="chip ${state.mailCatFilter === c ? "active" : ""}" data-action="mail-cat-filter" data-val="${esc(c)}">${c === "all" ? "全部类别" : esc(c)}</button>`
+          )
+          .join("")}
+      </div>
+
+      ${
+        filtered.length
+          ? filtered
+              .map((h) => {
+                const cc = mailCatClass(h.category);
+                const stCls = h.status === "ignored" ? "is-ignored" : h.status === "handled" ? "is-handled" : "";
+                return `
+              <article class="mail-card ${cc.card} ${stCls}">
+                <div class="story-meta" style="margin-bottom:2px;">
+                  <span class="tag ${cc.tag}">${esc(h.category)}</span>
+                  <span class="tag mail">${esc(String(h.mailbox_label || h.mailbox_id || "").split("(")[0].trim())}</span>
+                  <span style="font-size:12px; color:var(--ink-muted);">${esc(h.received_at || "")}</span>
+                  ${h.schedule_id ? `<span class="tag green">已同步日程</span>` : ""}
+                  ${h.status === "ignored" ? `<span class="tag">已忽略</span>` : ""}
+                </div>
+                <h3 class="mail-title">${esc(h.subject || "（无主题）")}</h3>
+                <div style="font-size:12px; color:var(--ink-muted);">发件人：${esc(h.sender || h.sender_short)}</div>
+                ${
+                  (h.time_hints || []).length || (h.meeting_links || []).length
+                    ? `<div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+                         ${(h.time_hints || []).map((t) => `<span class="tag amber">🕒 ${esc(t)}</span>`).join("")}
+                         ${(h.meeting_links || [])
+                           .map(
+                             (u) =>
+                               `<button class="ghost" style="font-size:12px; padding:2px 8px; color:var(--blue);" data-action="open-url" data-url="${esc(u)}">会议/进度链接 ↗</button>`
+                           )
+                           .join("")}
+                       </div>`
+                    : ""
+                }
+                ${h.snippet ? `<p class="mail-snippet">${esc(h.snippet)}</p>` : ""}
+                <div class="mail-actions">
+                  ${
+                    !h.schedule_id && h.status !== "ignored"
+                      ? `<button class="primary" style="background:var(--teal); border-color:var(--teal);" data-action="mail-promote" data-id="${h.id}">+ 加入日程</button>`
+                      : ""
+                  }
+                  ${
+                    h.status === "new"
+                      ? `<button data-action="mail-set-status" data-id="${h.id}" data-val="handled">标为已处理</button>`
+                      : `<button data-action="mail-set-status" data-id="${h.id}" data-val="new">恢复待处理</button>`
+                  }
+                  ${
+                    h.status !== "ignored"
+                      ? `<button class="ghost" style="color:var(--rose-deep);" data-action="mail-ignore-sender" data-id="${h.id}">永远拉黑此发件人</button>`
+                      : ""
+                  }
+                </div>
+              </article>`;
+              })
+              .join("")
+          : `<div class="empty">${
+              state.mailStatusFilter === "new"
+                ? "当前没有待处理的有效邮件。垃圾邮件、广告促销、验证码与已拉黑发件人已自动过滤。"
+                : "当前筛选条件下暂无邮件记录。"
+            }</div>`
+      }
+    </main>
+  `;
+}
+
 function renderPaper(data) {
+  if (state.centerMode === "mail") {
+    return renderMailHub(data);
+  }
   const active = data.activeReport;
   if (!active || !active.detail) {
     return `
       <main class="paper ${state.narrowTab !== "paper" ? "col-hidden-narrow" : ""}">
+        ${renderModeSwitch(data)}
         <div class="empty">
           <div style="font-weight:700; margin-bottom:4px;">暂无已生成的微信日报 / 周报</div>
           <div style="font-size:13px;">点击右上角「刷新」或在对话里说“出今天的日报”。</div>
@@ -350,24 +699,22 @@ function renderPaper(data) {
   const topics = (sem.topics || []).filter((t) =>
     matchesFilter(`${t.title} ${t.summary} ${(t.points || []).join(" ")} ${t.chat_name || ""}`, t.chat_name || "")
   );
-
-  // 自动过滤掉“已办结/已回复”的无效条目
   const forMe = (sem.for_me || []).filter((f) => {
     const combined = `${f.title} ${f.action || ""}`;
     if (isResolvedNoise(combined)) return false;
     return matchesFilter(`${combined} ${f.chat_name || ""}`, f.chat_name || "");
   });
-
   const dailyList = sem.daily || [];
-  const links = (sem.links || []).filter((l) =>
-    matchesFilter(`${l.title || ""} ${l.note || ""}`, "")
-  );
+  const links = (sem.links || []).filter((l) => matchesFilter(`${l.title || ""} ${l.note || ""}`, ""));
+  const briefMails = emailsForReport(data, active);
 
   let sec = 1;
   const nextNo = () => `0${sec++}`;
 
   return `
     <main class="paper ${state.narrowTab !== "paper" ? "col-hidden-narrow" : ""}">
+      ${renderModeSwitch(data)}
+
       <header class="masthead">
         <div class="masthead-kicker">5 分钟速览 · ${esc(win.label || active.periodLabel)}</div>
         <h1 class="masthead-title">${esc(meta.title || active.title)}</h1>
@@ -375,6 +722,7 @@ function renderPaper(data) {
           <span>📅 ${esc(win.range_text || active.rangeText)}</span>
           <span>·</span>
           <span>覆盖 ${chats.length} 个关注群</span>
+          ${briefMails.length ? `<span>·</span><span>归并 ${briefMails.length} 封有效邮件</span>` : ""}
         </div>
       </header>
 
@@ -413,6 +761,51 @@ function renderPaper(data) {
               ${f.action ? `<div class="forme-action">→ ${esc(f.action)}</div>` : ""}
             </div>`
             )
+            .join("")}
+        </div>`
+          : ""
+      }
+
+      ${
+        briefMails.length
+          ? `
+        <div class="sec-head" style="justify-content:space-between;">
+          <div style="display:flex; align-items:center; gap:9px;">
+            <span class="sec-pill green">${nextNo()}</span>
+            <h2 class="sec-title">邮件要点（已过滤垃圾与广告 · ${briefMails.length}）</h2>
+          </div>
+          <button class="ghost" style="font-size:12px; color:var(--teal);" data-action="center-mode" data-val="mail">管理邮件 →</button>
+        </div>
+        <div class="brief-mail-list">
+          ${briefMails
+            .map((h) => {
+              const cc = mailCatClass(h.category);
+              const mbShort = String(h.mailbox_label || h.mailbox_id || "").split("(")[0].trim();
+              return `
+            <div class="brief-mail-row">
+              <div class="brief-mail-top">
+                <span class="tag ${cc.tag}">${esc(h.category)}</span>
+                <span class="tag mail">${esc(mbShort)}</span>
+                <span>${esc(h.sender_short || h.sender)}</span>
+                <span>·</span>
+                <span>${esc(h.received_at || "")}</span>
+                ${h.schedule_id ? `<span class="tag green">已同步日程</span>` : ""}
+              </div>
+              <div class="brief-mail-subj">${esc(h.subject || "（无主题）")}</div>
+              <div class="brief-mail-meta">
+                <span>${
+                  (h.time_hints || []).length
+                    ? `🕒 ${esc(h.time_hints.slice(0, 2).join(" / "))}`
+                    : esc((h.snippet || "").slice(0, 68))
+                }</span>
+                ${
+                  (h.meeting_links || []).length
+                    ? `<button class="ghost" style="font-size:11.5px; padding:1px 7px; color:var(--blue);" data-action="open-url" data-url="${esc(h.meeting_links[0])}">打开链接 ↗</button>`
+                    : ""
+                }
+              </div>
+            </div>`;
+            })
             .join("")}
         </div>`
           : ""
@@ -504,7 +897,7 @@ function renderScheduleCard(s) {
         <div class="sched-title">${esc(s.title)}</div>
         <div class="sched-meta">
           <span class="tag ${b.cls}">${esc(b.text)}</span>
-          ${s.source_group ? `<span class="tag ${s.source_group.startsWith("私聊") ? "private" : "group"}">${esc(s.source_group)}</span>` : ""}
+          ${s.source_group ? `<span class="tag ${sourceTagClass(s.source_group)}">${esc(s.source_group)}</span>` : ""}
         </div>
         ${s.notes ? `<div class="sched-notes">${esc(s.notes)}</div>` : ""}
       </div>
@@ -618,6 +1011,217 @@ function renderIcsModal() {
   `;
 }
 
+function renderMailboxForm(cfg) {
+  const ed = state.editingMailbox;
+  if (!ed) return "";
+  const presets = cfg.presets || DEMO_PRESETS;
+  const presetObj = presets.find((p) => p.id === ed.preset) || presets[presets.length - 1];
+  const supportsDpapi = cfg.supportsDpapi !== false;
+
+  return `
+    <form class="mb-form" id="mb-form">
+      <div style="font-family:var(--font-hand); font-weight:700; font-size:14px; color:var(--teal);">
+        ${ed.isNew ? "绑定新邮箱" : `编辑邮箱：${esc(ed.label || ed.user)}`}
+      </div>
+      <div class="form-grid-2">
+        <label class="field-label">邮箱服务商
+          <select name="preset" id="mb-preset">
+            ${presets
+              .map(
+                (p) =>
+                  `<option value="${esc(p.id)}" ${ed.preset === p.id ? "selected" : ""}>${esc(p.name)}</option>`
+              )
+              .join("")}
+          </select>
+        </label>
+        <label class="field-label">备注名称
+          <input type="text" name="label" placeholder="如 北大邮箱 / QQ 邮箱" value="${esc(ed.label || "")}" required />
+        </label>
+      </div>
+      <label class="field-label">邮箱地址
+        <input type="email" name="user" placeholder="example@qq.com" value="${esc(ed.user || "")}" required />
+      </label>
+      <div class="form-grid-2">
+        <label class="field-label">IMAP 服务器
+          <input type="text" name="host" placeholder="imap.qq.com" value="${esc(ed.host || "")}" required />
+        </label>
+        <label class="field-label">端口（SSL）
+          <input type="number" name="port" value="${esc(ed.port || 993)}" min="1" max="65535" required />
+        </label>
+      </div>
+      <label style="display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--ink-secondary); cursor:pointer;">
+        <input type="checkbox" name="imap_id" ${ed.imap_id ? "checked" : ""} />
+        发送 IMAP ID 握手（网易企业邮 / 163 / 126 推荐开启）
+      </label>
+      ${
+        presetObj?.hint
+          ? `<div class="hint-box">💡 <strong>授权码获取提示：</strong>${esc(presetObj.hint)}</div>`
+          : ""
+      }
+      ${
+        supportsDpapi
+          ? `
+        <label class="field-label">${ed.has_secret ? "IMAP 授权码（留空则保留已保存的加密授权码）" : "IMAP 授权码（非网页登录密码）"}
+          <div class="secret-wrap">
+            <input type="${state.showSecret ? "text" : "password"}" name="secret" autocomplete="new-password" placeholder="${ed.has_secret ? "••••••••（留空保持不变）" : "粘贴邮箱授权码"}" />
+            <button type="button" class="ghost" data-action="toggle-secret">${state.showSecret ? "隐藏" : "显示"}</button>
+          </div>
+        </label>
+        <div class="trust-note">🔒 授权码直传本机 PowerShell stdin 并由 Windows DPAPI 加密落盘，绝不经过 AI 对话、命令行参数或明文文件。</div>`
+          : `<div class="hint-box">当前系统非 Windows，请通过环境变量 <code>MAIL_WATCH_SECRET_&lt;ID&gt;</code> 提供 IMAP 授权码。</div>`
+      }
+      <div style="display:flex; justify-content:flex-end; gap:8px; padding-top:2px;">
+        <button type="button" data-action="cancel-mb-form">取消</button>
+        <button type="submit" class="teal" ${state.mailBusy || state.busy ? "disabled" : ""}>
+          ${state.mailBusy ? "测试连接中…" : "保存并测试连接"}
+        </button>
+      </div>
+    </form>
+  `;
+}
+
+function renderMailSettingsModal(data) {
+  if (!state.mailSettingsOpen) return "";
+  const cfg = data.mail?.config || {
+    presets: DEMO_PRESETS,
+    mailboxes: [],
+    ignored_senders: [],
+    auto_poll_minutes: 30,
+    default_lookback_days: 7,
+    ledger_md_path: "",
+    configPath: "",
+  };
+  const mbs = cfg.mailboxes || [];
+  const rules = data.mail?.ignoredRules || [];
+  const mergedRules = [...new Set([...(cfg.ignored_senders || []), ...rules.map((r) => r.pattern)])].sort();
+
+  return `
+    <div class="modal-bg" id="mail-settings-bg">
+      <div class="modal modal-wide">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-family:var(--font-hand); font-size:16.5px;">邮箱绑定与自动巡检设置</strong>
+          <button class="ghost" data-action="close-mail-settings">✕</button>
+        </div>
+
+        <div class="modal-tabs">
+          <button class="modal-tab ${state.mailSettingsTab === "accounts" ? "active" : ""}" data-action="mail-settings-tab" data-val="accounts">
+            已绑定邮箱 (${mbs.length})
+          </button>
+          <button class="modal-tab ${state.mailSettingsTab === "rules" ? "active" : ""}" data-action="mail-settings-tab" data-val="rules">
+            巡检频率与屏蔽规则
+          </button>
+        </div>
+
+        ${
+          state.mailSettingsTab === "accounts"
+            ? `
+          <div style="display:flex; flex-direction:column; gap:9px;">
+            ${
+              mbs.length
+                ? mbs
+                    .map((mb) => {
+                      const tb = state.testBadges[mb.id];
+                      return `
+                    <div class="mb-card">
+                      <div class="mb-info">
+                        <div class="mb-name">
+                          <span>${esc(mb.label || mb.user)}</span>
+                          <span class="tag ${mb.has_secret ? "green" : "amber"}">${mb.has_secret ? "已加密保存" : "待填授权码"}</span>
+                          ${tb ? `<span class="tag ${tb.ok ? "green" : "rose"}">${esc(tb.text)}</span>` : ""}
+                        </div>
+                        <div class="mb-sub">${esc(mb.user)} · ${esc(mb.host)}:${esc(mb.port)}${mb.imap_id ? " · IMAP ID" : ""}</div>
+                      </div>
+                      <div class="mb-btns">
+                        <button data-action="test-mb" data-id="${esc(mb.id)}" ${state.mailBusy ? "disabled" : ""}>测试连接</button>
+                        <button data-action="edit-mb" data-id="${esc(mb.id)}">编辑</button>
+                        <button class="ghost" style="color:var(--rose-deep);" data-action="del-mb" data-id="${esc(mb.id)}">解绑</button>
+                      </div>
+                    </div>`;
+                    })
+                    .join("")
+                : `<div class="empty" style="padding:18px;">尚未绑定任何邮箱，点击下方按钮即可可视化添加（无需终端命令）。</div>`
+            }
+
+            ${state.editingMailbox ? renderMailboxForm(cfg) : `<button class="teal" style="align-self:flex-start;" data-action="open-add-mailbox">+ 绑定新邮箱</button>`}
+
+            <div style="font-size:11.5px; color:var(--ink-muted);">配置文件位置：<code>${esc(cfg.configPath || "~/.intern-mail-watch/mailboxes.json")}</code>（纯本地保存，绝不上传至 Git）</div>
+          </div>`
+            : `
+          <form id="mail-rules-form" style="display:flex; flex-direction:column; gap:12px;">
+            <div class="settings-row">
+              <label class="field-label">邮件收集与过滤模式
+                <select name="mode">
+                  <option value="digest" ${(cfg.mode || "digest") === "digest" ? "selected" : ""}>全量有效邮件（过滤垃圾与广告，归并日报）</option>
+                  <option value="recruit_only" ${cfg.mode === "recruit_only" ? "selected" : ""}>仅收集招聘求职相关邮件</option>
+                </select>
+              </label>
+              <label class="field-label">后台实时自动巡检间隔
+                <select name="auto_poll_minutes">
+                  ${[
+                    [0, "关闭自动巡检（仅手动点击）"],
+                    [15, "每 15 分钟"],
+                    [30, "每 30 分钟（推荐）"],
+                    [60, "每 60 分钟"],
+                    [120, "每 2 小时"],
+                  ]
+                    .map(
+                      ([v, lbl]) =>
+                        `<option value="${v}" ${Number(cfg.auto_poll_minutes) === v ? "selected" : ""}>${lbl}</option>`
+                    )
+                    .join("")}
+                </select>
+              </label>
+            </div>
+            <div class="settings-row" style="align-items:end;">
+              <label class="field-label">单次巡检回看天数
+                <select name="default_lookback_days">
+                  ${[3, 7, 14, 30]
+                    .map(
+                      (v) =>
+                        `<option value="${v}" ${Number(cfg.default_lookback_days || 7) === v ? "selected" : ""}>最近 ${v} 天</option>`
+                    )
+                    .join("")}
+                </select>
+              </label>
+              <label style="display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--ink-secondary); padding-bottom:8px; cursor:pointer;">
+                <input type="checkbox" name="scan_junk" ${cfg.scan_junk ? "checked" : ""} />
+                同时扫描垃圾箱（默认关闭，更快且广告更少）
+              </label>
+            </div>
+            <label class="field-label">可选：同步写入本地 Markdown 台账路径（留空则仅存看板）
+              <input type="text" name="ledger_md_path" placeholder="如 E:\\投递记录\\台账.md" value="${esc(cfg.ledger_md_path || "")}" />
+            </label>
+            <div style="display:flex; justify-content:flex-end;">
+              <button type="submit" class="teal">保存巡检设置</button>
+            </div>
+          </form>
+
+          <div style="border-top:1.4px dashed var(--border-strong); padding-top:12px; display:flex; flex-direction:column; gap:9px;">
+            <div style="font-family:var(--font-hand); font-weight:700; font-size:13.5px;">永久拉黑发件人 / 域名（${mergedRules.length}）</div>
+            <div style="display:flex; gap:6px;">
+              <input id="new-ignore-input" type="text" placeholder="输入域名或邮箱，如 openrouter.ai" style="flex:1;" />
+              <button data-action="add-ignore-rule">添加拉黑</button>
+            </div>
+            <div class="rule-chips">
+              ${
+                mergedRules.length
+                  ? mergedRules
+                      .map(
+                        (pat) =>
+                          `<span class="rule-chip"><span>${esc(pat)}</span><button type="button" data-action="del-ignore-rule" data-val="${esc(pat)}" title="移除">×</button></span>`
+                      )
+                      .join("")
+                  : `<span style="font-size:12px; color:var(--ink-muted);">暂无屏蔽规则</span>`
+              }
+            </div>
+            <div style="font-size:12px; color:var(--ink-muted);">已自动过滤：垃圾邮件头（X-Spam）、折扣促销/黑五/优惠券/演出预售/普通 Webinar、营销群发（List-Unsubscribe）与登录验证码；学校教务、导师科研、面试/笔试/Offer、行程账单均受白名单保护。</div>
+          </div>`
+        }
+      </div>
+    </div>
+  `;
+}
+
 function render() {
   applyFontSize();
   const root = document.getElementById("app");
@@ -626,29 +1230,33 @@ function render() {
     return;
   }
   if (state.loading && !state.data) {
-    root.innerHTML = `<div class="empty" style="margin:40px auto; max-width:380px;">正在加载微信日报与日程...</div>`;
+    root.innerHTML = `<div class="empty" style="margin:40px auto; max-width:380px;">正在加载海马体居委会...</div>`;
     return;
   }
-  const data = state.data || { reports: [], activeReport: null, schedules: [], stats: {} };
+  const data = state.data || { reports: [], activeReport: null, schedules: [], mail: { hits: [], pendingCount: 0, config: { mailboxes: [] } }, stats: {} };
   const pendingCount = (data.schedules || []).filter((s) => s.status === "pending").length;
+  const pendingMails = data.mail?.pendingCount || 0;
+  const mbCount = (data.mail?.config?.mailboxes || []).length;
   const chatCount = data.activeReport?.detail?.meta?.chats?.length || data.activeReport?.chatCount || 0;
-  const scopeLabel = chatCount > 0 ? `${chatCount} 个关注群 + 私聊` : "群聊与私聊";
+  const scopeLabel = chatCount > 0 ? `${chatCount} 群 + 私聊 + ${mbCount} 邮箱` : `群聊 + 私聊 + ${mbCount} 邮箱`;
   const canMsg = !IS_DEMO && Boolean(state.hostCaps?.message);
 
   root.innerHTML = `
     <header class="topbar">
       <div class="brand">
-        <div class="brand-mark">简</div>
+        <div class="brand-mark">居</div>
         <div>
           <h1 class="brand-title">
-            <span>微信日报与日程</span>
+            <span>海马体居委会</span>
             ${IS_DEMO ? `<span class="demo-pill">在线互动 Demo</span>` : ""}
           </h1>
-          <div class="brand-meta">${scopeLabel} · 已存 ${data.stats?.reportCount || 0} 期 · 待跟进 ${pendingCount} 项</div>
+          <div class="brand-meta">${scopeLabel} · 已存 ${data.stats?.reportCount || 0} 期 · 待处理邮件 ${pendingMails} · 待办 ${pendingCount}</div>
         </div>
       </div>
       <div class="top-actions">
         <button data-action="font-cycle" title="切换正文字号">字号 ${["中", "大", "特大"][state.fontIdx]}</button>
+        <button data-action="open-mail-settings" title="绑定邮箱与设置自动巡检">邮箱设置</button>
+        <button class="teal" data-action="check-mail" ${state.mailBusy ? "disabled" : ""}>${state.mailBusy ? "查邮中…" : "查邮件"}</button>
         ${
           IS_DEMO
             ? `<a class="btn-link" href="${esc(demoStore?.repoUrl || "https://github.com/guaibei/wechat-newsstand")}" target="_blank" rel="noopener">GitHub 源码 ↗</a>`
@@ -660,9 +1268,10 @@ function render() {
     </header>
 
     <nav class="narrow-tabs">
-      <button class="narrow-tab ${state.narrowTab === "paper" ? "active" : ""}" data-action="narrow-tab" data-val="paper">今日简报</button>
+      <button class="narrow-tab ${state.narrowTab === "paper" && state.centerMode === "paper" ? "active" : ""}" data-action="narrow-mode" data-val="paper">简报</button>
+      <button class="narrow-tab ${state.narrowTab === "paper" && state.centerMode === "mail" ? "active" : ""}" data-action="narrow-mode" data-val="mail">邮件 (${pendingMails})</button>
       <button class="narrow-tab ${state.narrowTab === "schedules" ? "active" : ""}" data-action="narrow-tab" data-val="schedules">日程 (${pendingCount})</button>
-      <button class="narrow-tab ${state.narrowTab === "archive" ? "active" : ""}" data-action="narrow-tab" data-val="archive">历期 (${(data.reports || []).length})</button>
+      <button class="narrow-tab ${state.narrowTab === "archive" ? "active" : ""}" data-action="narrow-tab" data-val="archive">历期</button>
     </nav>
 
     <div class="shell">
@@ -672,10 +1281,27 @@ function render() {
     </div>
 
     ${renderIcsModal()}
+    ${renderMailSettingsModal(data)}
     ${state.toast ? `<div class="toast">${esc(state.toast)}</div>` : ""}
   `;
 
   bindInputs();
+}
+
+function summarizeMailCheck(res) {
+  if (!res) return "查邮失败";
+  if (res.status === "needs_setup") return "尚未绑定邮箱或授权码，请点「邮箱设置」添加";
+  if (res.status === "busy") return "正在巡检邮件中，请稍候";
+  const sec = Number(res.elapsed_ms) > 0 ? `（${(Number(res.elapsed_ms) / 1000).toFixed(1)}s）` : "";
+  if (res.status === "partial_or_error") {
+    const failed = (res.mailboxes || []).filter((m) => m.status !== "ok" && m.status !== "not_configured");
+    const names = failed.map((m) => `${String(m.label || m.mailbox).split("(")[0].trim()}`).join("、");
+    return names ? `部分邮箱异常（${names}）${sec}，请在邮箱设置测试连接` : res.message || "部分邮箱巡检异常";
+  }
+  const n = res.ingested_count || 0;
+  const s = res.created_schedules || 0;
+  if (n > 0) return `巡检完成${sec}：归并 ${n} 封有效邮件${s > 0 ? `，自动同步 ${s} 项日程` : ""}`;
+  return `巡检完成${sec}：暂无新有效邮件`;
 }
 
 function bindInputs() {
@@ -728,11 +1354,109 @@ function bindInputs() {
       showToast("日程已保存");
     });
   }
+
+  const presetSel = document.getElementById("mb-preset");
+  if (presetSel) {
+    presetSel.addEventListener("change", (e) => {
+      const pid = e.target.value;
+      const presets = state.data?.mail?.config?.presets || DEMO_PRESETS;
+      const found = presets.find((p) => p.id === pid);
+      if (found && state.editingMailbox) {
+        const mbForm = document.getElementById("mb-form");
+        const curLabel = mbForm ? String(new FormData(mbForm).get("label") || "").trim() : "";
+        const curUser = mbForm ? String(new FormData(mbForm).get("user") || "").trim() : "";
+        state.editingMailbox = {
+          ...state.editingMailbox,
+          preset: found.id,
+          host: found.host || state.editingMailbox.host,
+          port: found.port || 993,
+          imap_id: Boolean(found.imap_id),
+          label: curLabel || (found.id !== "custom" ? found.name : ""),
+          user: curUser,
+        };
+        render();
+      }
+    });
+  }
+
+  const mbForm = document.getElementById("mb-form");
+  if (mbForm) {
+    mbForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(mbForm);
+      const secretVal = String(fd.get("secret") || "");
+      const payload = {
+        id: state.editingMailbox?.isNew ? undefined : state.editingMailbox?.id,
+        preset: String(fd.get("preset") || "custom"),
+        label: String(fd.get("label") || "").trim(),
+        user: String(fd.get("user") || "").trim(),
+        host: String(fd.get("host") || "").trim(),
+        port: Number(fd.get("port") || 993),
+        imap_id: fd.get("imap_id") === "on",
+        enabled: true,
+        secret: secretVal.trim() || undefined,
+        test_after_save: true,
+        active_report_id: state.data?.activeReport?.id || undefined,
+      };
+      // Clear password input immediately
+      const pwInput = mbForm.querySelector('input[name="secret"]');
+      if (pwInput) pwInput.value = "";
+      state.showSecret = false;
+
+      const res = await callServer("ui_save_mailbox", payload);
+      if (!res) return;
+      const savedId = res.savedMailboxId;
+      const mbTest = (res.testResult?.mailboxes || []).find((m) => m.mailbox === savedId);
+      if (mbTest) {
+        if (mbTest.status === "ok") {
+          state.testBadges[savedId] = { ok: true, text: "✓ 连接正常" };
+          state.editingMailbox = null;
+          showToast("邮箱绑定成功，只读连通性测试通过！");
+        } else {
+          state.testBadges[savedId] = { ok: false, text: mbTest.status === "auth_error" ? "认证失败" : "连接异常" };
+          showToast(`已保存，但测试失败：${mbTest.error || "请检查 IMAP 与授权码"}`);
+        }
+      } else {
+        state.editingMailbox = null;
+        showToast("邮箱配置已保存");
+      }
+      render();
+    });
+  }
+
+  const rulesForm = document.getElementById("mail-rules-form");
+  if (rulesForm) {
+    rulesForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(rulesForm);
+      await callServer("ui_save_mail_settings", {
+        mode: String(fd.get("mode") || "digest"),
+        scan_junk: fd.get("scan_junk") === "on",
+        auto_poll_minutes: Number(fd.get("auto_poll_minutes") || 0),
+        default_lookback_days: Number(fd.get("default_lookback_days") || 7),
+        ledger_md_path: String(fd.get("ledger_md_path") || "").trim(),
+        active_report_id: state.data?.activeReport?.id || undefined,
+      });
+      showToast("巡检设置已保存并立即生效");
+    });
+  }
+
   const icsBg = document.getElementById("ics-bg");
   if (icsBg) {
     icsBg.addEventListener("click", (e) => {
       if (e.target === icsBg) {
         state.icsModal = null;
+        render();
+      }
+    });
+  }
+  const msBg = document.getElementById("mail-settings-bg");
+  if (msBg) {
+    msBg.addEventListener("click", (e) => {
+      if (e.target === msBg) {
+        state.mailSettingsOpen = false;
+        state.editingMailbox = null;
+        state.showSecret = false;
         render();
       }
     });
@@ -758,14 +1482,155 @@ document.addEventListener("click", async (e) => {
   } else if (act === "period-filter") {
     state.periodFilter = val;
     render();
+  } else if (act === "center-mode") {
+    state.centerMode = val;
+    state.search = "";
+    render();
+  } else if (act === "narrow-mode") {
+    state.centerMode = val;
+    state.narrowTab = "paper";
+    state.search = "";
+    render();
   } else if (act === "narrow-tab") {
     state.narrowTab = val;
     render();
   } else if (act === "select-report") {
+    state.centerMode = "paper";
     state.groupFilter = "all";
     state.search = "";
     state.narrowTab = "paper";
     await callServer("ui_load", { report_id: id });
+  } else if (act === "check-mail") {
+    const res = await callServer("ui_check_mail", { active_report_id: state.data?.activeReport?.id || undefined });
+    if (res) {
+      if (res.mailCheckResult?.status === "needs_setup") {
+        state.mailSettingsOpen = true;
+        state.mailSettingsTab = "accounts";
+      } else if ((res.mailCheckResult?.ingested_count || 0) > 0 && state.centerMode === "mail") {
+        state.mailStatusFilter = "new";
+      }
+      showToast(summarizeMailCheck(res.mailCheckResult));
+    }
+  } else if (act === "mail-status-filter") {
+    state.mailStatusFilter = val;
+    render();
+  } else if (act === "mail-cat-filter") {
+    state.mailCatFilter = val;
+    render();
+  } else if (act === "mail-set-status") {
+    await callServer("ui_mail_action", {
+      action: "set_status",
+      id: Number(id),
+      status: val,
+      active_report_id: state.data?.activeReport?.id || undefined,
+    });
+    showToast(val === "handled" ? "已标为已处理" : "已恢复待处理");
+  } else if (act === "mail-promote") {
+    await callServer("ui_mail_action", {
+      action: "promote",
+      id: Number(id),
+      active_report_id: state.data?.activeReport?.id || undefined,
+    });
+    showToast("已加入右侧「日程 & 约定」");
+  } else if (act === "mail-ignore-sender") {
+    const res = await callServer("ui_mail_action", {
+      action: "ignore_sender",
+      id: Number(id),
+      active_report_id: state.data?.activeReport?.id || undefined,
+    });
+    if (res) {
+      const pat = res.mailActionResult?.pattern || "该发件人";
+      showToast(`已永久拉黑 ${pat}`);
+    }
+  } else if (act === "open-mail-settings") {
+    state.mailSettingsOpen = true;
+    state.mailSettingsTab = "accounts";
+    state.editingMailbox = null;
+    render();
+  } else if (act === "close-mail-settings") {
+    state.mailSettingsOpen = false;
+    state.editingMailbox = null;
+    state.showSecret = false;
+    render();
+  } else if (act === "mail-settings-tab") {
+    state.mailSettingsTab = val;
+    state.editingMailbox = null;
+    render();
+  } else if (act === "open-add-mailbox") {
+    const presets = state.data?.mail?.config?.presets || DEMO_PRESETS;
+    const def = presets[0];
+    state.mailSettingsOpen = true;
+    state.mailSettingsTab = "accounts";
+    state.showSecret = false;
+    state.editingMailbox = {
+      isNew: true,
+      id: "",
+      preset: def.id,
+      label: def.name,
+      user: "",
+      host: def.host,
+      port: def.port,
+      imap_id: Boolean(def.imap_id),
+      has_secret: false,
+    };
+    render();
+  } else if (act === "edit-mb") {
+    const found = (state.data?.mail?.config?.mailboxes || []).find((m) => m.id === id);
+    if (found) {
+      state.showSecret = false;
+      state.editingMailbox = { ...found, isNew: false };
+      render();
+    }
+  } else if (act === "cancel-mb-form") {
+    state.editingMailbox = null;
+    state.showSecret = false;
+    render();
+  } else if (act === "toggle-secret") {
+    state.showSecret = !state.showSecret;
+    const mbForm = document.getElementById("mb-form");
+    const pw = mbForm?.querySelector('input[name="secret"]');
+    if (pw) pw.type = state.showSecret ? "text" : "password";
+    btn.textContent = state.showSecret ? "隐藏" : "显示";
+  } else if (act === "test-mb") {
+    const res = await callServer("ui_test_mailbox", {
+      id,
+      active_report_id: state.data?.activeReport?.id || undefined,
+    });
+    const mbTest = (res?.testResult?.mailboxes || []).find((m) => m.mailbox === id);
+    if (mbTest?.status === "ok") {
+      state.testBadges[id] = { ok: true, text: "✓ 连接正常" };
+      showToast("只读 IMAP 连接成功！");
+    } else if (mbTest?.status === "not_configured") {
+      state.testBadges[id] = { ok: false, text: "待填授权码" };
+      showToast("尚未保存授权码，请点击「编辑」填写。");
+    } else {
+      state.testBadges[id] = { ok: false, text: mbTest?.status === "auth_error" ? "认证失败" : "连接异常" };
+      showToast(`测试失败：${mbTest?.error || res?.testResult?.message || "请检查 IMAP 设置"}`);
+    }
+    render();
+  } else if (act === "del-mb") {
+    await callServer("ui_delete_mailbox", {
+      id,
+      delete_secret: true,
+      active_report_id: state.data?.activeReport?.id || undefined,
+    });
+    delete state.testBadges[id];
+    showToast("已解绑邮箱并清除本地加密凭据");
+  } else if (act === "add-ignore-rule") {
+    const inp = document.getElementById("new-ignore-input");
+    const pat = inp ? inp.value.trim() : "";
+    if (!pat) return;
+    await callServer("ui_save_mail_settings", {
+      add_ignored: pat,
+      active_report_id: state.data?.activeReport?.id || undefined,
+    });
+    showToast(`已拉黑 ${pat}`);
+  } else if (act === "del-ignore-rule") {
+    await callServer("ui_save_mail_settings", {
+      remove_ignored: val,
+      active_report_id: state.data?.activeReport?.id || undefined,
+    });
+    showToast(`已移除 ${val}`);
   } else if (act === "open-url") {
     const url = btn.getAttribute("data-url");
     if (url) {
@@ -840,7 +1705,7 @@ document.addEventListener("click", async (e) => {
       content: [
         {
           type: "text",
-          text: "请刷新本地微信库并按 5 分钟极简标准生成最新一期关注群日报（过滤已回复办结项与闲聊，只保留重要通知、未完跟进与日程约定），并扫描 1 对 1 私聊日程同步到「微信日报与日程」看板。",
+          text: "请刷新本地微信库并按 5 分钟极简标准生成最新一期关注群日报（过滤已回复办结项与闲聊，只保留重要通知、未完跟进与日程约定），同时扫描 1 对 1 私聊日程并巡检已绑定邮箱同步到「海马体居委会」看板。",
         },
       ],
     });
@@ -851,7 +1716,7 @@ document.addEventListener("click", async (e) => {
       content: [
         {
           type: "text",
-          text: "请刷新本地微信库并按 5 分钟极简标准生成本周关注群周报（过滤已办结项与闲聊，只保留核心进展、通知安排与未完日程），并核对 1 对 1 私聊约定同步到「微信日报与日程」看板。",
+          text: "请刷新本地微信库并按 5 分钟极简标准生成本周关注群周报（过滤已办结项与闲聊，只保留核心进展、通知安排与未完日程），并核对 1 对 1 私聊约定与邮箱记录同步到看板。",
         },
       ],
     });

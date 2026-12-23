@@ -12,7 +12,12 @@ $Items = @("plugin.json", "mcp_config.json", "package.json", "README.md", "LICEN
 foreach ($item in $Items) {
   $srcPath = Join-Path $RepoRoot $item
   if (Test-Path $srcPath) {
-    Copy-Item -Recurse -Force $srcPath (Join-Path $TargetDir $item)
+    $dstPath = Join-Path $TargetDir $item
+    # Remove existing item first so PowerShell never nests a folder inside itself (e.g. src\src)
+    if (Test-Path $dstPath) {
+      Remove-Item -Recurse -Force $dstPath
+    }
+    Copy-Item -Recurse -Force $srcPath $dstPath
   }
 }
 
@@ -30,5 +35,5 @@ try {
 }
 
 Write-Host ""
-Write-Host "Done! Open Antigravity -> Plugins -> enable 'wechat-newsstand' (微信日报与日程)." -ForegroundColor Green
-Write-Host "Tip: Click '微信日报与日程' in the left sidebar or side-pane '+' menu to open." -ForegroundColor Gray
+Write-Host "Done! Open Antigravity -> Plugins -> enable 'wechat-newsstand' (海马体居委会)." -ForegroundColor Green
+Write-Host "Tip: Click '海马体居委会' in the left sidebar or side-pane '+' menu to open." -ForegroundColor Gray

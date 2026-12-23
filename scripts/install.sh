@@ -26,5 +26,5 @@ if [ ! -f "${TARGET_DIR}/dist/app.html" ]; then
 fi
 
 echo ""
-echo "Done! Open Antigravity -> Plugins -> enable 'wechat-newsstand' (微信日报与日程)."
-echo "Tip: Click '微信日报与日程' in the left sidebar or side-pane '+' menu to open."
+echo "Done! Open Antigravity -> Plugins -> enable 'wechat-newsstand' (海马体居委会)."
+echo "Tip: Click '海马体居委会' in the left sidebar or side-pane '+' menu to open."

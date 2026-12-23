@@ -842,6 +842,86 @@
       .form-grid-2, .settings-row { grid-template-columns: 1fr; }
     }
 
+    /* 默认设置教程与新手指引 */
+    .onboard-banner {
+      background: var(--cream-soft);
+      border: 1.6px solid var(--amber-border);
+      border-radius: 13px;
+      padding: 13px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .onboard-title {
+      font-family: var(--font-hand);
+      font-weight: 700;
+      font-size: 14.5px;
+      color: var(--ink);
+    }
+    .guide-step {
+      background: var(--canvas);
+      border: 1.4px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .guide-step-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .guide-step-title {
+      font-family: var(--font-hand);
+      font-weight: 700;
+      font-size: 14.5px;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .guide-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--ink-secondary);
+      line-height: 1.6;
+    }
+    .guide-list li { margin-bottom: 3px; }
+    .guide-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      background: var(--surface);
+      border: 1.2px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .guide-table th, .guide-table td {
+      padding: 6px 9px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    .guide-table tr:last-child td { border-bottom: none; }
+    .guide-table th {
+      background: var(--surface-soft);
+      font-family: var(--font-hand);
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .check-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
     .story-title {
       font-family: var(--font-hand);
       font-size: calc(var(--base-size) + 1.5px);

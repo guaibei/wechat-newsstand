@@ -112,6 +112,22 @@ npm run build:demo   # Build standalone GitHub Pages demo (docs/index.html)
 | `WECHAT_NEWSSTAND_OWNER` | `我` | Default owner label for personal action items |
 | `WECHAT_DECRYPT_DIR` | `~/.wechat-report/wechat-decrypt` | Optional path to user's local read-only SQLite mirror |
 | `WECHAT_DECRYPT_PYTHON` | Auto-detected `.venv` / system Python | Optional Python binary for `read_private_chats.py` |
+| `WECHAT_NEWSSTAND_MAIL_CONFIG` | `~/.intern-mail-watch/mailboxes.json` | Optional local mailbox & filter config (never committed to Git) |
+| `WECHAT_NEWSSTAND_PYTHON` | Auto-detected real Python (skips WindowsApps stub) | Optional Python binary for `check_mail.py` |
+
+### Default Settings & 3-Minute Mail Hub Setup (v1.2.1)
+
+Click **`指引`** in the top bar anytime to open the interactive in-app setup tutorial and live readiness checklist (also shown automatically on first run).
+
+| Setting | Default | Notes |
+| --- | --- | --- |
+| `mode` | `"digest"` | Filters spam (`X-Spam`), EN/ZH/JP promos/coupons/presales/webinars/recaps, bulk newsletters (`List-Unsubscribe`), and OTP codes; merges real emails into **`今日简报`** (optional `"recruit_only"` toggle in settings) |
+| `auto_poll_minutes` | `30` | Background parallel read-only IMAP polling while the app runs (`0` / `15` / `30` / `60` / `120`) |
+| `default_lookback_days` | `7` | Client-side date cutoff prevents slow back-scans on servers like QQ Mail that ignore IMAP `SINCE` |
+| `scan_junk` | `false` | Skips Junk/Spam folders by default for speed and fewer ads |
+| `ledger_md_path` | `""` | Optional local job-application Markdown ledger (recruitment categories only) |
+
+To bind a mailbox without touching a terminal: open **`邮箱设置` → `+ 绑定新邮箱`** → choose a preset (**QQ**, **NetEase Enterprise/Edu**, **163/126**, **Gmail**, **Outlook**, or **Custom IMAP**) → paste your **IMAP authorization / app password** (not web login password) → click **`保存并测试连接`**. On Windows, secrets pass directly over `stdin` into **Windows DPAPI** (bypassing the AI model, CLI args, and Git). On macOS/Linux, set `MAIL_WATCH_SECRET_<UPPER_ID>`. See [`examples/mailboxes.example.json`](./examples/mailboxes.example.json).
 
 ---
 
@@ -141,10 +157,10 @@ Run `.\scripts\install.ps1` (Windows) or `bash ./scripts/install.sh` (macOS / Li
 ### 4. Daily Controls & Instant Refresh on Open
 
 - **Auto-sync on open (zero LLM tokens)**: Every time you open the panel (or click **`刷新`**), it automatically scans `WECHAT_SUMMARY_ROOT` for new/updated `report.json` files, deduplicates deadlines into SQLite, and syncs `~/.wechat-report/schedules.md`.
-- **One-click instant update (pull brand-new messages + 1-on-1 plans)**: Top-right buttons **`出日报`** / **`出周报`** ask the agent to refresh the local WeChat mirror, generate a fresh 5-minute digest, and re-scan 1-on-1 appointments straight into the right board.
+- **Top-bar actions**: **`指引`** (setup guide & checklist), **`邮箱设置`** (GUI mailbox binding, mode, poll interval & blocklist), **`查邮件`** (fast parallel read-only IMAP check), **`出日报` / `出周报`** (refresh mirror, generate fresh 5-min digest, re-scan 1-on-1 plans), and **`字号`** toggle.
 - **Left pane (`历期速览`)**: Filter by `全部 / 日报 / 周报` and switch issues without reloading.
-- **Center pane (5-min digest)**: One-liner overview, pending `待我跟进` items, `本期核心重点` (plus a daily summary table on weekly issues), keyword search, group dropdown filter, and top-right **`字号 中 / 大 / 特大`** font-size toggle.
-- **Right pane (`日程 & 约定`)**: Blue pills for group deadlines, soft-lavender **`私聊 · Name`** pills for 1-on-1 plans (private chats never leak into group digests), countdown highlights, checkboxes, `+ 新增` / edit / delete synced to `newsstand.db` + `~/.wechat-report/schedules.md`, and **`导出日历`** (writes `wechat_schedules.ics` for Apple/Google/Outlook Calendar).
+- **Center pane (`今日简报` / `邮件`)**: Briefings now include a compact **`邮件要点（已过滤垃圾与广告）`** section merged right into the daily view; switch to **`邮件`** to filter by status/category, promote items to schedules, or permanently block noisy senders.
+- **Right pane (`日程 & 约定`)**: Color-coded pills for **group chats** (blue), **1-on-1 private chats** (lavender), and **emails** (mint-teal), with countdown highlights, checkboxes, `+ 新增` / edit / delete synced to `newsstand.db` + `~/.wechat-report/schedules.md`, and **`导出日历`** (`wechat_schedules.ics`).
 
 ### 5. Automated Daily & Weekly Runs
 

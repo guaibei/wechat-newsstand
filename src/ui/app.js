@@ -1,7 +1,7 @@
 import { App } from "@modelcontextprotocol/ext-apps";
 
 const IS_DEMO = Boolean(typeof window !== "undefined" && window.__NEWSSTAND_DEMO__);
-const app = IS_DEMO ? null : new App({ name: "海马体居委会", version: "1.2.0" }, {});
+const app = IS_DEMO ? null : new App({ name: "海马体居委会", version: "1.2.1" }, {});
 
 const FONT_SIZES = [14, 15.5, 17.5];
 const DEMO_PRESETS = [
@@ -33,6 +33,14 @@ const state = {
   icsModal: null,
   mailSettingsOpen: false,
   mailSettingsTab: "accounts", // "accounts" | "rules"
+  guideOpen: false,
+  guideDismissed: (() => {
+    try {
+      return localStorage.getItem("haimati_guide_dismissed") === "1";
+    } catch {
+      return false;
+    }
+  })(),
   editingMailbox: null, // null | { isNew, id, label, user, host, port, preset, imap_id, enabled, has_secret }
   showSecret: false,
   testBadges: {}, // { [mbId]: { ok: bool, text: string } }
@@ -682,9 +690,10 @@ function renderPaper(data) {
     return `
       <main class="paper ${state.narrowTab !== "paper" ? "col-hidden-narrow" : ""}">
         ${renderModeSwitch(data)}
+        ${renderOnboardBanner(data)}
         <div class="empty">
           <div style="font-weight:700; margin-bottom:4px;">暂无已生成的微信日报 / 周报</div>
-          <div style="font-size:13px;">点击右上角「刷新」或在对话里说“出今天的日报”。</div>
+          <div style="font-size:13px;">点上方「默认设置教程」查看 3 分钟上手指南，或在对话里说“出今天的日报”。</div>
         </div>
       </main>
     `;
@@ -714,6 +723,7 @@ function renderPaper(data) {
   return `
     <main class="paper ${state.narrowTab !== "paper" ? "col-hidden-narrow" : ""}">
       ${renderModeSwitch(data)}
+      ${renderOnboardBanner(data)}
 
       <header class="masthead">
         <div class="masthead-kicker">5 分钟速览 · ${esc(win.label || active.periodLabel)}</div>
@@ -991,6 +1001,115 @@ function renderSchedulesCol(data) {
   `;
 }
 
+function renderOnboardBanner(data) {
+  if (state.guideDismissed) return "";
+  const mbs = data.mail?.config?.mailboxes || [];
+  const hasMail = mbs.length > 0;
+  const hasSecret = mbs.some((m) => m.has_secret);
+  const hasReports = (data.stats?.reportCount || 0) > 0;
+  if (hasMail && hasSecret && hasReports) return "";
+  return `
+    <div class="onboard-banner">
+      <div style="min-width:200px; flex:1;">
+        <div class="onboard-title">👋 首次使用？3 分钟完成默认设置</div>
+        <div style="font-size:12.5px; color:var(--ink-secondary); margin-top:2px;">
+          ${!hasMail ? "尚未绑定邮箱 · " : !hasSecret ? "待填授权码 · " : ""}${!hasReports ? "尚未接入微信日报" : "已接入微信日报"}（推荐先点「+ 绑定邮箱」，无需终端命令）
+        </div>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        ${!hasMail ? `<button class="teal" data-action="open-add-mailbox">+ 绑定邮箱</button>` : ""}
+        <button data-action="open-guide">默认设置教程</button>
+        <button class="ghost" data-action="dismiss-guide">不再提示</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderGuideModal(data) {
+  if (!state.guideOpen) return "";
+  const cfg = data.mail?.config || { mailboxes: [], auto_poll_minutes: 30, default_lookback_days: 7, mode: "digest", scan_junk: false };
+  const mbs = cfg.mailboxes || [];
+  const hasMail = mbs.length > 0;
+  const hasSecret = mbs.some((m) => m.has_secret);
+  const hasReports = (data.stats?.reportCount || 0) > 0;
+  const autoPollOn = Number(cfg.auto_poll_minutes || 0) > 0;
+
+  return `
+    <div class="modal-bg" id="guide-bg">
+      <div class="modal modal-wide">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-family:var(--font-hand); font-size:17px;">海马体居委会 · 默认设置教程</strong>
+          <button class="ghost" data-action="close-guide">✕</button>
+        </div>
+
+        <div class="check-pills">
+          <span class="tag ${hasMail ? "green" : "amber"}">${hasMail ? "✅" : "⬜"} 绑定邮箱 (${mbs.length})</span>
+          <span class="tag ${hasSecret ? "green" : "amber"}">${hasSecret ? "✅" : "⬜"} 加密授权码</span>
+          <span class="tag ${hasReports ? "green" : "amber"}">${hasReports ? "✅" : "⬜"} 接入微信日报 (${data.stats?.reportCount || 0})</span>
+          <span class="tag ${autoPollOn ? "green" : ""}">${autoPollOn ? "✅" : "⬜"} 自动巡检 (${autoPollOn ? `${cfg.auto_poll_minutes} 分钟` : "已关"})</span>
+        </div>
+
+        <section class="guide-step">
+          <div class="guide-step-head">
+            <div class="guide-step-title"><span class="sec-pill green">01</span> 免终端绑定邮箱（推荐优先 · 1 分钟）</div>
+            <button class="teal" style="font-size:12px; padding:3px 10px;" data-action="open-add-mailbox">+ 立即绑定邮箱</button>
+          </div>
+          <ul class="guide-list">
+            <li>点顶栏 <strong>「邮箱设置」→「+ 绑定新邮箱」</strong>，选服务商预设，填邮箱地址和<strong>IMAP 授权码（不是网页登录密码）</strong>，点<strong>「保存并测试连接」</strong>即可。</li>
+            <li>Windows 下授权码直传 PowerShell <code>stdin</code> → <strong>DPAPI 加密</strong>，不会经过 AI 对话或 Git；非 Windows 可设环境变量 <code>MAIL_WATCH_SECRET_&lt;ID&gt;</code>。</li>
+          </ul>
+          <table class="guide-table">
+            <thead><tr><th style="width:120px;">邮箱</th><th style="width:170px;">默认 IMAP（SSL 993）</th><th>授权码获取路径</th></tr></thead>
+            <tbody>
+              <tr><td><strong>QQ 邮箱</strong></td><td><code>imap.qq.com</code></td><td>设置 → 账号 → 开启 IMAP/SMTP → 生成授权码</td></tr>
+              <tr><td><strong>网易企业邮/高校</strong></td><td><code>imaphz.qiye.163.com</code>（开 ID）</td><td>设置 → 账号与安全 → 客户端 → 生成授权码</td></tr>
+              <tr><td><strong>163 / 126</strong></td><td><code>imap.163.com</code>（开 ID）</td><td>设置 → POP3/SMTP/IMAP → 新增授权密码</td></tr>
+              <tr><td><strong>Gmail</strong></td><td><code>imap.gmail.com</code></td><td>开启两步验证 → 安全性 → 16 位应用专用密码</td></tr>
+              <tr><td><strong>Outlook</strong></td><td><code>outlook.office365.com</code></td><td>确认允许 IMAP 访问（开 2FA 用应用密码）</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="guide-step">
+          <div class="guide-step-head">
+            <div class="guide-step-title"><span class="sec-pill blue">02</span> 默认过滤与实时巡检参数</div>
+            <button style="font-size:12px; padding:3px 10px;" data-action="open-mail-rules">调整参数</button>
+          </div>
+          <table class="guide-table">
+            <thead><tr><th>默认项</th><th style="width:140px;">出厂默认值</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td>过滤模式</td><td><code>digest</code> 全量去广告</td><td>过滤垃圾邮件、促销/黑五/优惠券/演出预售/普通 Webinar、登录验证码；保留校务、面试、行程、账单与个人邮件并归并入日报</td></tr>
+              <tr><td>自动巡检间隔</td><td>每 <strong>30 分钟</strong></td><td>看板运行期间后台并发只读巡检，亦可随时点顶栏「查邮件」秒查（支持关 / 15 / 30 / 60 / 120）</td></tr>
+              <tr><td>回看窗口</td><td>最近 <strong>7 天</strong></td><td>客户端按邮件日期严格截断，避免 QQ 邮箱忽略 IMAP SINCE 慢速回扫</td></tr>
+              <tr><td>扫描垃圾箱</td><td><strong>关闭</strong></td><td>更快且广告误入更少；如需找回误判邮件可随时在「邮箱设置」勾选</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="guide-step">
+          <div class="guide-step-head">
+            <div class="guide-step-title"><span class="sec-pill">03</span> 接入微信日报 &amp; 自动化提醒</div>
+          </div>
+          <ul class="guide-list">
+            <li>按上游 <code>Andrew-liu/wechat-summary</code> 生成至少一份 <code>report.json</code> 到 <code>~/Documents/wechat-summary/</code>（或用环境变量 <code>WECHAT_SUMMARY_ROOT</code> 改路径）。</li>
+            <li>可选：配置 <code>WECHAT_DECRYPT_DIR</code>（默认 <code>~/.wechat-report/wechat-decrypt</code>）解锁 <strong>1 对 1 私聊约定</strong> 自动抽取。</li>
+            <li><strong>Windows 防坑</strong>：切勿用「管理员身份」跑首次 <code>wechat_summary.py refresh</code>（否则 ACL 锁死 <code>decrypted</code> 目录）；定时任务里务必写 Python 绝对路径，不要写裸 <code>python</code>。</li>
+            <li><strong>定时运行</strong>：参考仓库 <code>examples/automations/</code> 导入每日/每周任务并<strong>手动点启用（Enable）</strong>；若零点会关机，建议改为白天开机时段（如 <code>09:00</code>）。</li>
+            <li><strong>隐私隔离</strong>：个人配置 <code>~/.intern-mail-watch/mailboxes.json</code> 与 <code>*.dpapi</code> 只留本机，重装插件不会覆盖日程库 <code>newsstand.db</code>。</li>
+          </ul>
+        </section>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <span style="font-size:12px; color:var(--ink-muted);">随时可点顶栏「指引」重新打开本教程</span>
+          <div style="display:flex; gap:8px;">
+            <button data-action="dismiss-guide">不再自动提示</button>
+            <button class="teal" data-action="close-guide">知道了</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
 function renderIcsModal() {
   if (!state.icsModal) return "";
   return `
@@ -1255,6 +1374,7 @@ function render() {
       </div>
       <div class="top-actions">
         <button data-action="font-cycle" title="切换正文字号">字号 ${["中", "大", "特大"][state.fontIdx]}</button>
+        <button class="ghost" data-action="open-guide" title="默认设置与新手指引">指引</button>
         <button data-action="open-mail-settings" title="绑定邮箱与设置自动巡检">邮箱设置</button>
         <button class="teal" data-action="check-mail" ${state.mailBusy ? "disabled" : ""}>${state.mailBusy ? "查邮中…" : "查邮件"}</button>
         ${
@@ -1282,6 +1402,7 @@ function render() {
 
     ${renderIcsModal()}
     ${renderMailSettingsModal(data)}
+    ${renderGuideModal(data)}
     ${state.toast ? `<div class="toast">${esc(state.toast)}</div>` : ""}
   `;
 
@@ -1450,6 +1571,15 @@ function bindInputs() {
       }
     });
   }
+  const guideBg = document.getElementById("guide-bg");
+  if (guideBg) {
+    guideBg.addEventListener("click", (e) => {
+      if (e.target === guideBg) {
+        state.guideOpen = false;
+        render();
+      }
+    });
+  }
   const msBg = document.getElementById("mail-settings-bg");
   if (msBg) {
     msBg.addEventListener("click", (e) => {
@@ -1542,6 +1672,27 @@ document.addEventListener("click", async (e) => {
       const pat = res.mailActionResult?.pattern || "该发件人";
       showToast(`已永久拉黑 ${pat}`);
     }
+  } else if (act === "open-guide") {
+    state.guideOpen = true;
+    render();
+  } else if (act === "close-guide") {
+    state.guideOpen = false;
+    render();
+  } else if (act === "dismiss-guide") {
+    state.guideDismissed = true;
+    state.guideOpen = false;
+    try {
+      localStorage.setItem("haimati_guide_dismissed", "1");
+    } catch {
+      // ignore
+    }
+    render();
+  } else if (act === "open-mail-rules") {
+    state.guideOpen = false;
+    state.mailSettingsOpen = true;
+    state.mailSettingsTab = "rules";
+    state.editingMailbox = null;
+    render();
   } else if (act === "open-mail-settings") {
     state.mailSettingsOpen = true;
     state.mailSettingsTab = "accounts";
@@ -1559,6 +1710,7 @@ document.addEventListener("click", async (e) => {
   } else if (act === "open-add-mailbox") {
     const presets = state.data?.mail?.config?.presets || DEMO_PRESETS;
     const def = presets[0];
+    state.guideOpen = false;
     state.mailSettingsOpen = true;
     state.mailSettingsTab = "accounts";
     state.showSecret = false;

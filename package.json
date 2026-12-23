@@ -1,6 +1,6 @@
 {
   "name": "wechat-newsstand",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Unified AI hub MCP App built on top of Andrew-liu/wechat-summary: 5-min WeChat briefings, real-time read-only recruitment email relay with zero-terminal DPAPI mailbox binding UI, and group+1v1+email schedule board with .ics export.",
   "type": "module",
   "license": "MIT",

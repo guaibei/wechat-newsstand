@@ -3,6 +3,41 @@ import { App } from "@modelcontextprotocol/ext-apps";
 const IS_DEMO = Boolean(typeof window !== "undefined" && window.__NEWSSTAND_DEMO__);
 const app = IS_DEMO ? null : new App({ name: "海马体居委会", version: "1.2.1" }, {});
 
+const BRAND_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" aria-hidden="true">
+  <defs>
+    <linearGradient id="hmBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFDF8"/>
+      <stop offset="52%" stop-color="#F6F1FA"/>
+      <stop offset="100%" stop-color="#EDF5FC"/>
+    </linearGradient>
+    <linearGradient id="hmBrain" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#F9E3E8"/>
+      <stop offset="55%" stop-color="#EFC9D3"/>
+      <stop offset="100%" stop-color="#DEC6EB"/>
+    </linearGradient>
+    <linearGradient id="hmHippo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#5B95C9"/>
+      <stop offset="100%" stop-color="#805896"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="30" fill="url(#hmBg)" stroke="#DED8E5" stroke-width="2.6"/>
+  <circle cx="24" cy="27" r="3.2" fill="#D4E5F5"/>
+  <circle cx="103" cy="26" r="4" fill="#FCECCF"/>
+  <circle cx="21" cy="92" r="2.5" fill="#E3DAF0"/>
+  <path d="M62 27 C52 27 44.5 32 42.5 39 C33.5 39.8 27 46.8 27 55.5 C27 60.5 29 65 32.5 68.2 C30 72.2 29.8 77.5 32.5 82.2 C36.2 88.6 43.8 92 52 91.2 C55.8 94.5 60.5 96.2 65.5 95.8 C74.5 95.2 82.5 90.5 86.2 83 C92.5 80.5 97 74.2 97 66.8 C97 62.2 95.2 58 92.2 54.8 C94.2 51 94.4 46.5 92.2 42.5 C89 36.8 83 33.8 76.8 34 C73.2 29.5 68 27 62 27 Z" fill="url(#hmBrain)" stroke="#70537F" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M47 41 C49.5 46 46 52 40.5 53.5 M75 39 C72 44.5 75.5 50 81 51.2 M36 69 C41 68.5 44.5 71 45.5 75.5" fill="none" stroke="#9B6E8E" stroke-width="2.6" stroke-linecap="round" opacity="0.62"/>
+  <path d="M48 69.5 C45.5 56 54.5 45.5 67 47.5 C78.2 49.3 83.2 60 79.5 70.5 C76.2 79.6 66.5 83.2 58.8 79.5 C53.2 76.8 52.8 70.2 57.5 66.5 C61 63.8 66 64.8 67.5 68.2" fill="none" stroke="#FFFDF9" stroke-width="11" stroke-linecap="round" opacity="0.9"/>
+  <path d="M48 69.5 C45.5 56 54.5 45.5 67 47.5 C78.2 49.3 83.2 60 79.5 70.5 C76.2 79.6 66.5 83.2 58.8 79.5 C53.2 76.8 52.8 70.2 57.5 66.5 C61 63.8 66 64.8 67.5 68.2" fill="none" stroke="url(#hmHippo)" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="51" cy="54.5" r="3.6" fill="#FFFFFF" stroke="#4E86B5" stroke-width="2.4"/>
+  <circle cx="71.5" cy="49" r="3.2" fill="#FFFFFF" stroke="#6B6FA8" stroke-width="2.2"/>
+  <circle cx="67.5" cy="68.5" r="3.8" fill="#FCECCF" stroke="#C98A3A" stroke-width="2.2"/>
+  <g transform="translate(80, 79) rotate(-6)">
+    <rect x="0" y="0" width="35" height="26" rx="7" fill="#EDF7F1" stroke="#4C9A6E" stroke-width="2.8"/>
+    <path d="M3 5.5 L17.5 16 L32 5.5" fill="none" stroke="#4C9A6E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="30" cy="2.5" r="6" fill="#D86C7E" stroke="#FFFDF8" stroke-width="2.2"/>
+  </g>
+</svg>`;
+
 const FONT_SIZES = [14, 15.5, 17.5];
 const DEMO_PRESETS = [
   { id: "qq", name: "QQ 邮箱", host: "imap.qq.com", port: 993, imap_id: false, hint: "登录 mail.qq.com → 设置 → 账号 → 开启 IMAP/SMTP 服务 → 生成 16 位授权码。" },
@@ -1363,7 +1398,7 @@ function render() {
   root.innerHTML = `
     <header class="topbar">
       <div class="brand">
-        <div class="brand-mark">居</div>
+        <div class="brand-mark">${BRAND_LOGO_SVG}</div>
         <div>
           <h1 class="brand-title">
             <span>海马体居委会</span>

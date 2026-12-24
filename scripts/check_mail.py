@@ -451,14 +451,23 @@ def imap_connect(cfg: dict[str, Any], password: str) -> imaplib.IMAP4_SSL:
     return conn
 
 
-def parse_batch_headers(fdata: list[Any]) -> list[tuple[str, bytes]]:
-    out: list[tuple[str, bytes]] = []
+def parse_batch_headers(fdata: list[Any]) -> list[tuple[str, dt.datetime | None, bytes]]:
+    out: list[tuple[str, dt.datetime | None, bytes]] = []
     for item in fdata or []:
         if isinstance(item, tuple) and len(item) >= 2 and isinstance(item[1], (bytes, bytearray)):
-            meta = item[0].decode("ascii", errors="ignore")
+            meta_bytes = item[0] if isinstance(item[0], (bytes, bytearray)) else str(item[0]).encode("ascii", "ignore")
+            meta = meta_bytes.decode("ascii", errors="ignore")
             m = re.search(r"\bUID\s+(\d+)\b", meta, re.IGNORECASE)
             if m:
-                out.append((m.group(1), bytes(item[1])))
+                int_dt: dt.datetime | None = None
+                im = re.search(r'INTERNALDATE\s+"([^"]+)"', meta, re.IGNORECASE)
+                if im:
+                    try:
+                        norm_dt = re.sub(r"\s+", " ", im.group(1).strip())
+                        int_dt = dt.datetime.strptime(norm_dt, "%d-%b-%Y %H:%M:%S %z")
+                    except Exception:
+                        int_dt = None
+                out.append((m.group(1), int_dt, bytes(item[1])))
     return out
 
 
@@ -498,7 +507,7 @@ def fetch_bodies_batch(conn: imaplib.IMAP4_SSL, uids: list[str]) -> dict[str, by
     btyp, bdata = conn.uid("FETCH", ",".join(uids), "(BODY.PEEK[TEXT]<0.10240>)")
     if btyp != "OK" or not bdata:
         return out
-    for uid, payload in parse_batch_headers(bdata):
+    for uid, _int_dt, payload in parse_batch_headers(bdata):
         out[uid] = payload
     return out
 
@@ -578,7 +587,7 @@ def check_mailbox(
                 chunk = unseen[scanned : scanned + batch_size]
                 scanned += len(chunk)
                 uid_arg = ",".join(chunk)
-                htyp, hdata = conn.uid("FETCH", uid_arg, f"(BODY.PEEK[HEADER.FIELDS ({hdr_fields})])")
+                htyp, hdata = conn.uid("FETCH", uid_arg, f"(INTERNALDATE BODY.PEEK[HEADER.FIELDS ({hdr_fields})])")
                 if htyp != "OK" or not hdata:
                     break
                 parsed_headers = parse_batch_headers(hdata)
@@ -586,15 +595,16 @@ def check_mailbox(
                     break
 
                 # Preserve newest-first order
-                by_uid = dict(parsed_headers)
+                by_uid = {uid: (int_dt, hdr_bytes) for uid, int_dt, hdr_bytes in parsed_headers}
                 old_in_chunk = 0
                 recent_in_chunk = 0
                 # Collect candidates that pass date & fast header-level spam/ad rejection
                 candidates: list[tuple[str, bytes, str, str, str, dict[str, str]]] = []
                 for uid in chunk:
-                    hdr_bytes = by_uid.get(uid)
-                    if not hdr_bytes:
+                    entry = by_uid.get(uid)
+                    if not entry:
                         continue
+                    int_dt, hdr_bytes = entry
                     msg = email.message_from_bytes(hdr_bytes)
                     subject = decode_mime(msg.get("Subject"))
                     sender = decode_mime(msg.get("From"))
@@ -609,12 +619,15 @@ def check_mailbox(
                     }
                     msg_dt = None
                     try:
-                        msg_dt = parsedate_to_datetime(date_raw)
-                        if msg_dt.tzinfo is None:
-                            msg_dt = msg_dt.replace(tzinfo=local_tz)
-                        date_iso = msg_dt.astimezone(local_tz).strftime("%Y-%m-%d %H:%M")
+                        if date_raw.strip():
+                            msg_dt = parsedate_to_datetime(date_raw)
+                            if msg_dt.tzinfo is None:
+                                msg_dt = msg_dt.replace(tzinfo=local_tz)
                     except Exception:
-                        date_iso = date_raw[:25]
+                        msg_dt = None
+                    if msg_dt is None and int_dt is not None:
+                        msg_dt = int_dt
+                    date_iso = msg_dt.astimezone(local_tz).strftime("%Y-%m-%d %H:%M") if msg_dt is not None else date_raw[:25]
 
                     seen_set.add(uid)
                     if msg_dt is not None:

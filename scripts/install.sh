@@ -8,7 +8,7 @@ TARGET_DIR="${HOME}/.gemini/config/plugins/wechat-newsstand"
 echo "==> Installing wechat-newsstand to ${TARGET_DIR}"
 mkdir -p "${TARGET_DIR}"
 
-for item in plugin.json mcp_config.json package.json README.md LICENSE assets src scripts skills dist; do
+for item in plugin.json mcp_config.json package.json README.md LICENSE assets examples src scripts skills dist; do
   if [ -e "${REPO_ROOT}/${item}" ]; then
     rm -rf "${TARGET_DIR}/${item}"
     cp -R "${REPO_ROOT}/${item}" "${TARGET_DIR}/${item}"

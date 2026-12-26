@@ -6,7 +6,7 @@ const app =
   IS_DEMO || IS_HTTP
     ? null
     : new App(
-        { name: "海马体居委会", version: "1.3.0" },
+        { name: "海马体居委会", version: "1.4.0" },
         { availableDisplayModes: ["inline", "fullscreen"] }
       );
 
@@ -91,6 +91,13 @@ const state = {
       return localStorage.getItem("haimati_guide_dismissed") === "1";
     } catch {
       return false;
+    }
+  })(),
+  catchupDismissedDate: (() => {
+    try {
+      return sessionStorage.getItem("haimati_catchup_dismissed") || "";
+    } catch {
+      return "";
     }
   })(),
   editingMailbox: null, // null | { isNew, id, label, user, host, port, preset, imap_id, enabled, has_secret }
@@ -213,6 +220,8 @@ function demoBuildPayload(reportId = null) {
     return ad - bd;
   });
   const pendingMails = demoStore.mailHits.filter((h) => h.status === "new").length;
+  const now = new Date();
+  const yesterday = addDays(now, -1);
   return {
     reports,
     activeReport: target,
@@ -223,6 +232,17 @@ function demoBuildPayload(reportId = null) {
       meta: { ...demoStore.mailMeta },
       ignoredRules: demoStore.mailConfig.ignored_senders.map((p, i) => ({ id: i + 1, pattern: p })),
       config: JSON.parse(JSON.stringify(demoStore.mailConfig)),
+    },
+    freshness: {
+      today: formatDateYmd(now),
+      yesterday: formatDateYmd(yesterday),
+      yesterdayWeekday: weekdayZh(yesterday),
+      hasYesterdayDaily: true,
+      yesterdayInFlight: false,
+      missingDailyDate: null,
+      hasLastWeekly: true,
+      lastWeekInFlight: false,
+      missingWeekly: null,
     },
     stats: {
       reportCount: reports.length,
@@ -767,6 +787,7 @@ function renderPaper(data) {
       <main class="paper ${state.narrowTab !== "paper" ? "col-hidden-narrow" : ""}">
         ${renderModeSwitch(data)}
         ${renderOnboardBanner(data)}
+        ${renderCatchupBanner(data)}
         <div class="empty">
           <div style="font-weight:700; margin-bottom:4px;">暂无已生成的微信日报 / 周报</div>
           <div style="font-size:13px;">点上方「默认设置教程」查看 3 分钟上手指南，或在对话里说“出今天的日报”。</div>
@@ -800,6 +821,7 @@ function renderPaper(data) {
     <main class="paper ${state.narrowTab !== "paper" ? "col-hidden-narrow" : ""}">
       ${renderModeSwitch(data)}
       ${renderOnboardBanner(data)}
+      ${renderCatchupBanner(data)}
 
       <header class="masthead">
         <div class="masthead-kicker">5 分钟速览 · ${esc(win.label || active.periodLabel)}</div>
@@ -1077,6 +1099,42 @@ function renderSchedulesCol(data) {
   `;
 }
 
+function renderCatchupBanner(data) {
+  if (IS_DEMO) return "";
+  const fresh = data.freshness;
+  if (!fresh) return "";
+  if (fresh.yesterdayInFlight) {
+    return `
+      <div class="catchup-banner inflight">
+        <div style="min-width:200px; flex:1;">
+          <div class="onboard-title">⏳ 昨日（${esc(fresh.yesterday)} ${esc(fresh.yesterdayWeekday || "")}）日报正在生成中</div>
+          <div style="font-size:12.5px; color:var(--ink-secondary); margin-top:2px;">
+            检测到后台正在写入最新日报，稍后点击刷新即可查看。
+          </div>
+        </div>
+        <button data-action="refresh">刷新状态</button>
+      </div>
+    `;
+  }
+  const missingDate = fresh.missingDailyDate;
+  if (!missingDate || state.catchupDismissedDate === missingDate) return "";
+  const shortMd = missingDate.slice(5);
+  return `
+    <div class="catchup-banner">
+      <div style="min-width:200px; flex:1;">
+        <div class="onboard-title">⏰ 昨日（${esc(missingDate)} ${esc(fresh.yesterdayWeekday || "")}）日报尚未生成</div>
+        <div style="font-size:12.5px; color:var(--ink-secondary); margin-top:2px;">
+          可能因定时窗口时客户端未运行而错过；启用内置自愈调度后下次打开会自动补全，也可现在一键补跑。
+        </div>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="primary" data-action="catchup-daily" data-date="${esc(missingDate)}" data-next="${esc(fresh.today || "")}">立即补全 ${esc(shortMd)} 日报</button>
+        <button class="ghost" data-action="dismiss-catchup" data-val="${esc(missingDate)}">暂不提示</button>
+      </div>
+    </div>
+  `;
+}
+
 function renderOnboardBanner(data) {
   if (state.guideDismissed) return "";
   const mbs = data.mail?.config?.mailboxes || [];
@@ -1170,7 +1228,7 @@ function renderGuideModal(data) {
             <li>按上游 <code>Andrew-liu/wechat-summary</code> 生成至少一份 <code>report.json</code> 到 <code>~/Documents/wechat-summary/</code>（或用环境变量 <code>WECHAT_SUMMARY_ROOT</code> 改路径）。</li>
             <li>可选：配置 <code>WECHAT_DECRYPT_DIR</code>（默认 <code>~/.wechat-report/wechat-decrypt</code>）解锁 <strong>1 对 1 私聊约定</strong> 自动抽取。</li>
             <li><strong>Windows 防坑</strong>：切勿用「管理员身份」跑首次 <code>wechat_summary.py refresh</code>（否则 ACL 锁死 <code>decrypted</code> 目录）；定时任务里务必写 Python 绝对路径，不要写裸 <code>python</code>。</li>
-            <li><strong>定时运行</strong>：参考仓库 <code>examples/automations/</code> 导入每日/每周任务并<strong>手动点启用（Enable）</strong>；若零点会关机，建议改为白天开机时段（如 <code>09:00</code>）。</li>
+            <li><strong>默认防漏跑自愈调度</strong>：参考仓库 <code>examples/automations/</code> 导入内置 <code>scripts/report_scheduler.py</code> 每日/每周模板并<strong>手动点启用（Enable）</strong>——到点准时跑，错过时间点后下次打开客户端 5 分钟内自动补全前一日日报，已生成时零模型消耗静默跳过。</li>
             <li><strong>隐私隔离</strong>：个人配置 <code>~/.intern-mail-watch/mailboxes.json</code> 与 <code>*.dpapi</code> 只留本机，重装插件不会覆盖日程库 <code>newsstand.db</code>。</li>
           </ul>
         </section>
@@ -1926,6 +1984,30 @@ document.addEventListener("click", async (e) => {
       showToast("已触发 .ics 下载");
     } catch {
       showToast("请直接从保存位置导入 .ics");
+    }
+  } else if (act === "dismiss-catchup") {
+    state.catchupDismissedDate = val || "";
+    try {
+      sessionStorage.setItem("haimati_catchup_dismissed", state.catchupDismissedDate);
+    } catch {
+      // ignore
+    }
+    render();
+  } else if (act === "catchup-daily" && (IS_HTTP || app)) {
+    const targetDate = btn.getAttribute("data-date") || "";
+    const nextDate = btn.getAttribute("data-next") || "";
+    const text = targetDate
+      ? `请按 5 分钟极简标准补跑 ${targetDate}（完整一天）关注群日报：先刷新本地微信库并运行 prepare --period daily --date ${targetDate}，过滤已回复办结项与闲聊，完成 validate、render 与 sync_reports_and_schedules；再调用 get_private_chats(since="${targetDate}"${nextDate ? `, until="${nextDate}"` : ""}) 扫描当日 1 对 1 私聊约定并同步到「海马体居委会」看板。`
+      : "请刷新本地微信库并按 5 分钟极简标准补跑昨日关注群日报与 1 对 1 私聊日程，同步到「海马体居委会」看板。";
+    if (IS_HTTP) {
+      window.parent.postMessage({ type: "wechat-newsstand:prompt", text }, "*");
+      showToast(`已发送补跑 ${targetDate || "昨日"} 日报指令，可直接回车执行`);
+    } else {
+      await app.sendMessage({
+        role: "user",
+        content: [{ type: "text", text }],
+      });
+      showToast(`已触发补跑 ${targetDate || "昨日"} 日报`);
     }
   } else if (act === "ask-daily" && (IS_HTTP || app)) {
     const text =

@@ -74,7 +74,7 @@ const {
 const server = new McpServer(
   {
     name: "wechat-newsstand-hub",
-    version: "1.3.0",
+    version: "1.4.0",
     ...(TOOL_ICONS ? { icons: TOOL_ICONS } : {}),
   },
   { capabilities: { resources: {}, tools: {} } }
@@ -154,6 +154,7 @@ server.registerTool(
   async (args = {}) => {
     const payload = getFullPayload(args?.report_id || null);
     const active = payload.activeReport;
+    const fresh = payload.freshness;
     const lines = [
       "已打开「海马体居委会」常驻看板。",
       `- 已收录报告：${payload.stats.reportCount} 期（日报 ${payload.stats.dailyCount} / 周报 ${payload.stats.weeklyCount}）`,
@@ -161,6 +162,13 @@ server.registerTool(
       `- 待处理邮件：${payload.stats.pendingMails} 封（已绑邮箱 ${payload.mail.config.mailboxes.length} 个）`,
       `- 进行中日程/DDL：${payload.stats.pendingSchedules} 项`,
     ];
+    if (fresh?.missingDailyDate) {
+      lines.push(
+        `- ⏰ 漏跑提示：昨日（${fresh.missingDailyDate} ${fresh.yesterdayWeekday}）日报尚未生成，可直接补跑 --date ${fresh.missingDailyDate}。`
+      );
+    } else if (fresh?.yesterdayInFlight) {
+      lines.push(`- ⏳ 昨日（${fresh.yesterday} ${fresh.yesterdayWeekday}）日报正在生成中。`);
+    }
     return {
       content: [{ type: "text", text: lines.join("\n") }],
       structuredContent: payload,
@@ -191,17 +199,19 @@ server.registerTool(
       total_reports: payload.stats.reportCount,
       pending_schedules: payload.schedules.filter((s) => s.status === "pending"),
       schedules_md: payload.stats.schedulesMdPath,
+      freshness: payload.freshness,
     };
+    const textLines = [
+      `同步完成：新收录报告 ${summary.synced_reports} 份，新增日程 ${summary.new_schedules} 项。`,
+      `当前进行中日程共 ${summary.pending_schedules.length} 项（已同步至 ${summary.schedules_md}）。`,
+    ];
+    if (payload.freshness?.missingDailyDate) {
+      textLines.push(
+        `⏰ 提示：昨日（${payload.freshness.missingDailyDate} ${payload.freshness.yesterdayWeekday}）日报尚未生成，可直接补跑 --date ${payload.freshness.missingDailyDate}。`
+      );
+    }
     return {
-      content: [
-        {
-          type: "text",
-          text: [
-            `同步完成：新收录报告 ${summary.synced_reports} 份，新增日程 ${summary.new_schedules} 项。`,
-            `当前进行中日程共 ${summary.pending_schedules.length} 项（已同步至 ${summary.schedules_md}）。`,
-          ].join("\n"),
-        },
-      ],
+      content: [{ type: "text", text: textLines.join("\n") }],
       structuredContent: summary,
     };
   }

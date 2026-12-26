@@ -45,13 +45,14 @@
 
 ## What This Refinement Improves Over Upstream
 
-| Area | Standard Static Digest Output | 海马体居委会 / WeChat Newsstand (v1.3) |
+| Area | Standard Static Digest Output | 海马体居委会 / WeChat Newsstand (v1.4) |
 | --- | --- | --- |
 | **Zero-Chat Sidebar (AGY / DSH / CDX)** | External browser HTML or chat-only tool output | **Native persistent sidebar &amp; side-panel slots in Antigravity (AGY), DeepSeek Harness (DSH), and Codex Desktop (CDX)** — open anytime without sending a chat message, with built-in interactive `指引` |
 | **Visual Language** | Standard newspaper or dark-host styles | **Zero-black calm handwritten UI** (`#F8F9FB` warm canvas, custom hand-drawn hippocampus cloud &amp; envelope SVG logo, Morandi palette, bundled `Shantell Sans` + `Xiaolai`/`LXGW WenKai`) |
 | **Information Density** | Full transcript drawers, sender leaderboards, already-handled items | **Strict 5-minute read**: strips verbatim evidence/stats bloat, **auto-filters already-replied/resolved items**, and merges only real non-spam emails into `今日简报` |
 | **Mail Hub &amp; Zero-Terminal Binding** | None (emails live in separate noisy inboxes) | **Fast parallel read-only IMAP Mail Hub**: filters spam, promos/game sales, newsletters &amp; OTPs (`digest` or `recruit_only` mode), one-click sender blocklist, and GUI mailbox binding with **Windows DPAPI** local encryption (never touches AI chat or Git) |
 | **3-Source Schedule &amp; DDL Board** | Group chat summaries only | **Unified SQLite Schedule Board**: merges **group** (blue) + **1-on-1 private chat** (lavender `私聊`) + **email** (mint-teal `邮件` interviews/tests/offers/events) deadlines with countdown alerts, `schedules.md` sync &amp; `.ics` export |
+| **Self-Healing Catch-Up** | Single-shot midnight cron drops days if closed | **Built-in Anti-Miss Scheduler &amp; Sidebar Detection**: unified `scripts/report_scheduler.py` runs on time at `00:00` and auto-catches up within 5 min on next launch if missed (zero LLM cost once generated), plus built-in missing-report banner across AGY / DSH / CDX |
 
 ---
 
@@ -172,16 +173,17 @@ Run `.\scripts\install.ps1` (Windows) or `bash ./scripts/install.sh` (macOS / Li
 - **Center pane (`今日简报` / `邮件`)**: Briefings now include a compact **`邮件要点（已过滤垃圾与广告）`** section merged right into the daily view; switch to **`邮件`** to filter by status/category, promote items to schedules, or permanently block noisy senders.
 - **Right pane (`日程 & 约定`)**: Color-coded pills for **group chats** (blue), **1-on-1 private chats** (lavender), and **emails** (mint-teal), with countdown highlights, checkboxes, `+ 新增` / edit / delete synced to `newsstand.db` + `~/.wechat-report/schedules.md`, and **`导出日历`** (`wechat_schedules.ics`).
 
-### 5. Automated Daily & Weekly Runs
+### 5. Self-Healing Automated Daily & Weekly Runs (Auto Catch-Up by Default)
 
-Ready-to-customize Antigravity automation templates live in [`examples/automations/`](./examples/automations/):
-- [`daily-automation.example.json`](./examples/automations/daily-automation.example.json) — daily at `00:00` (`CRON_TZ=Asia/Shanghai`)
-- [`weekly-automation.example.json`](./examples/automations/weekly-automation.example.json) — every Monday at `00:05`
+Standard single-shot crons (`0 0 * * *`) silently skip the day whenever the desktop host was closed at midnight. Starting in **v1.4**, [`scripts/report_scheduler.py`](./scripts/report_scheduler.py) is built directly into the plugin and powers both default templates under [`examples/automations/`](./examples/automations/) as a **single unified automation**:
+- [`daily-automation.example.json`](./examples/automations/daily-automation.example.json) — `*/5 * * * *` with `--period daily --after 00:00`
+- [`weekly-automation.example.json`](./examples/automations/weekly-automation.example.json) — `*/15 * * * *` with `--period weekly --weekday mon --after 00:05`
 
-Or create a schedule directly in Antigravity with `/schedule`. Important notes:
-- **Enable after creating**: New Antigravity automations start disabled by default—toggle them on in the **Automations** panel or inline card.
-- **Explicit Python path on Windows**: Use an absolute Python path (e.g. `D:\Anaconda\python.exe` or `.venv\Scripts\python.exe`) instead of bare `python` to avoid the Windows Store stub.
-- **Avoid midnight sleep**: Your machine must be awake at trigger time; if it sleeps at `00:00`, change the cron to a morning slot such as `09:00` (`0 9 * * *`), or ask the agent to backfill yesterday's digest when you return.
+How it works out of the box:
+- **On-time + automatic catch-up on next open**: Runs at `00:00` when the app is open; if missed while closed, automatically detects the missing previous-day report within 5 minutes of the next launch and backfills the exact `--date YYYY-MM-DD` + private-chat window.
+- **Zero wasted tokens**: Exits `0` in milliseconds once `report.json` + `report.md` exist for the target period, with 15-minute in-flight protection, 20-minute cooldown, and max 2 attempts per period.
+- **Cross-host sidebar awareness**: Even without cron, opening the sidebar on AGY / DSH / CDX automatically detects a missing previous-day digest and offers a one-click catch-up banner.
+- **Enable & Windows note**: After customizing placeholders and importing, enable the automation in **Automations**; on Windows always specify an explicit Python path (e.g. `D:\Anaconda\python.exe` or `.venv\Scripts\python.exe`).
 
 ### 6. Using with Other MCP Apps Hosts
 
@@ -233,7 +235,7 @@ Or create a schedule directly in Antigravity with `/schedule`. Important notes:
   `newsstand.db` (WAL mode) and `wechat_schedules.ics` live under `--data-dir` (`${PLUGIN_DATA}` in Antigravity), and the Markdown ledger defaults to `~/.wechat-report/schedules.md`. Re-running the installer does not erase your data.
 - **Q: Scheduled auto-updates didn't fire, or `refresh` hangs / `get_private_chats` returns `permission_denied` on Windows.**
   Check three common causes:
-  1. **Automation disabled or PC asleep**: Verify the automation is enabled in Antigravity **Automations**; switch `00:00` to a daytime slot (e.g. `09:00`) if your PC sleeps overnight.
+  1. **Automation disabled or legacy single-shot cron**: Verify the automation is enabled in Antigravity **Automations**, and upgrade to the v1.4 default [`scripts/report_scheduler.py`](./scripts/report_scheduler.py) template so missed midnight ticks automatically catch up within 5 minutes of next launch.
   2. **Bare `python` on Windows**: Use an explicit Python executable path (e.g. `D:\Anaconda\python.exe` or `.venv\Scripts\python.exe`) in your scheduled prompt and command grants.
   3. **Elevated Admin ACL lock on `decrypted/`**: Running `wechat_summary.py refresh` once from an elevated Administrator shell leaves high-integrity ACLs on `~/.wechat-report/wechat-decrypt/decrypted`, causing `Access is denied` hangs during normal background refreshes and `permission_denied` in `get_private_chats`. Rename or remove the locked `decrypted` folder and re-run `wechat_summary.py refresh --json` from a normal non-elevated terminal.
 - **Q: Does it risk account bans or support WeCom (企业微信)?**

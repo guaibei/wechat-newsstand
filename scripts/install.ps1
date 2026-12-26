@@ -8,7 +8,7 @@ $TargetDir = Join-Path $env:USERPROFILE ".gemini\config\plugins\wechat-newsstand
 Write-Host "==> Installing wechat-newsstand to $TargetDir" -ForegroundColor Cyan
 New-Item -ItemType Directory -Force -Path $TargetDir | Out-Null
 
-$Items = @("plugin.json", "mcp_config.json", "package.json", "README.md", "LICENSE", "assets", "src", "scripts", "skills", "dist")
+$Items = @("plugin.json", "mcp_config.json", "package.json", "README.md", "LICENSE", "assets", "examples", "src", "scripts", "skills", "dist")
 foreach ($item in $Items) {
   $srcPath = Join-Path $RepoRoot $item
   if (Test-Path $srcPath) {

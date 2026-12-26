@@ -85,6 +85,28 @@ DPAPI or `MAIL_WATCH_SECRET_<ID>` env vars and never pass through the model):
 
 Call `open_newsstand` when helpful, and deliver a 1-minute plain-text recap in chat.
 
+## Built-In Self-Healing Scheduler & Missed-Run Catch-Up
+
+Single-shot cron triggers (e.g. `0 0 * * *`) are silently skipped if the desktop client
+was closed at midnight. Always use the built-in self-healing scheduler
+`scripts/report_scheduler.py` (see `examples/automations/daily-automation.example.json`
+and `weekly-automation.example.json`) as the **single default automation**:
+
+- Runs on a lightweight 5-minute (`daily`) / 15-minute (`weekly`) tick with **zero LLM
+  cost** whenever the target period's `report.json` + `report.md` already exist.
+- Fires right on schedule at `--after HH:MM` (default `00:00` daily / Monday `00:05`
+  weekly) when open, and automatically catches up within minutes on the next launch if the
+  scheduled time was missed.
+- Always passes explicit `--date YYYY-MM-DD` and exact `since`/`until` private-chat
+  windows so late catch-ups (even after 18:00) still generate the exact previous full
+  day/week.
+- Supports `--reuse-conversation` (with automatic fallback to `new-conversation`),
+  in-flight directory detection, 20-minute cooldown, and max 2 attempts per period to
+  avoid infinite retries on `key_stale`.
+- In addition, `open_newsstand` and the sidebar UI automatically detect missing previous-day
+  reports (`freshness.missingDailyDate`) across AGY, DSH, and Codex and surface a one-click
+  catch-up banner.
+
 ## Windows Automation & Permission Notes
 
 - Always invoke an explicit Python executable (e.g. `D:\Anaconda\python.exe` or

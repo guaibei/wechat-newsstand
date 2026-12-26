@@ -49,13 +49,14 @@
 
 因此本项目在保留上游零封号、纯本地只读底座的前提下，做了以下 5 项定向优化改良：
 
-| 维度 | 传统静态日报输出 | 本改良版（海马体居委会 · v1.3） |
+| 维度 | 传统静态日报输出 | 本改良版（海马体居委会 · v1.4） |
 | --- | --- | --- |
 | **三端常驻入口** | 需切外部浏览器看本地 HTML，或每次发对话唤起 | **原生常驻 AGY / DSH / CDX 三大桌面端**（不用发对话，左侧栏固定入口 + 右侧分屏 Tab 随时点开），内置交互式 **`指引`** 与实时就绪检查清单 |
 | **视觉审美** | 偏传统长报或跟随暗黑主题 | **全站零黑底温和手写风**（`#F8F9FB` 浅白画布 + 全新手绘风海马体脑云与信封 SVG Logo + 莫兰迪语义色 + 内联 `Shantell Sans` 与 `Xiaolai`/`LXGW WenKai` 中文手写体，灵感致敬 `@poteto`） |
 | **信息密度** | 含原话证据抽屉、发言统计、已处理事项，易读累 | **严格 5 分钟读完**：砍掉原话抽屉与水群统计，**自动过滤本人已回复/已办结项**，并将去广告后的重要邮件直接归并展示在 **`今日简报`** |
 | **邮件中转台 & 免终端绑定** | 无（重要邮件散落各邮箱，常被广告/特卖/验证码淹没） | **高速并发只读 IMAP 邮件巡检**：默认 `digest` 全量去广告模式（也可切 `recruit_only` 仅收求职），支持一键拉黑发件人与可视化 **`邮箱设置`** 预设；Windows 授权码经 `stdin` 直走 **DPAPI 本地加密**，绝不经过 AI 对话或 Git |
 | **三源统一日程看板** | 仅总结群聊文本，缺少独立日程闭环 | **新增右侧「日程 & 约定」SQLite 看板**：同屏合并 **群聊 DDL**（蓝）+ **1 对 1 私聊约定**（淡紫 `私聊`，私聊正文不进群日报）+ **邮件提醒**（薄荷绿 `邮件`，面试/笔试/Offer/日程自动入库），支持临期倒计时、勾选归档、同步 `schedules.md` 与一键导出 `.ics` |
+| **防漏跑自愈调度** | 零点关客户端即永久漏跑当天日报 | **内置自愈调度 + 侧栏漏跑感知**：单一默认任务 `scripts/report_scheduler.py` 兼顾「零点准时出报」与「错过后下次打开 5 分钟内自动补全前一日日报」（已生成时零模型消耗静默跳过）；打开三端侧栏也会自动提示缺失日报并支持一键补跑 |
 
 ---
 
@@ -270,18 +271,18 @@ npm run build        # 一次重建 dist/app.html + docs/index.html + dist/serve
   - 勾选框可标记完成 / 恢复待办；点 **`+ 新增`** 或卡片编辑/删除按钮可手动维护，改动持久化到本地 `newsstand.db` 并实时同步 `~/.wechat-report/schedules.md`；
   - 点右上角 **`导出日历`** 可生成 `wechat_schedules.ics`（支持导入 Apple 日历、Google Calendar 或 Outlook）。
 
-### 5. 配置「每天零点日报 / 每周一零点周报」自动运行
+### 5. 默认防漏跑自愈定时任务（零点漏跑自动补全）
 
-仓库 [`examples/automations/`](./examples/automations/) 下提供了两份现成的 Antigravity 定时任务模板：
+普通单次 cron（如 `0 0 * * *`）只要零点客户端处于关闭状态就会直接跳过当天。v1.4 起，仓库已内置统一自愈调度器 [`scripts/report_scheduler.py`](./scripts/report_scheduler.py)，并将 [`examples/automations/`](./examples/automations/) 下的每日/每周模板升级为**默认防漏跑一体方案**（无需额外配置“补丁任务”）：
 
-- **每日零点日报**：[`daily-automation.example.json`](./examples/automations/daily-automation.example.json)（默认 `CRON_TZ=Asia/Shanghai 0 0 * * *`）
-- **每周一零点周报**：[`weekly-automation.example.json`](./examples/automations/weekly-automation.example.json)（默认 `CRON_TZ=Asia/Shanghai 5 0 * * 1`）
+- **每日日报（默认自愈）**：[`daily-automation.example.json`](./examples/automations/daily-automation.example.json)（`*/5 * * * *` + `--period daily --after 00:00`）
+- **每周周报（默认自愈）**：[`weekly-automation.example.json`](./examples/automations/weekly-automation.example.json)（`*/15 * * * *` + `--period weekly --weekday mon --after 00:05`）
 
-使用步骤：
-1. 你可以在 Antigravity 中直接用 `/schedule` 创建定时任务，或参考上述 JSON 模板导入自动化配置；
-2. **创建后务必点击启用（Enable）**：Antigravity 新建的自动化默认处于关闭状态，需要在 **Automations** 面板或对话卡片里手动启用才会按计划触发；
-3. 根据自己的常用群组名、时区（`CRON_TZ=...`）和触发时间按需修改提示词；**Windows 用户请把命令里的 Python 写为真实绝对路径**（如 `D:\Anaconda\python.exe` 或 `%USERPROFILE%\.wechat-report\wechat-decrypt\.venv\Scripts\python.exe`），避免使用裸 `python` 命中 Microsoft Store 占位符；
-4. 如果电脑在零点通常处于**关机或休眠状态**，零点任务会被跳过——建议改到白天稳定开机时段（例如 **每天 `09:00`** / 周报 **`周一 09:05`**），或次日唤醒后在对话里说一句 *“补跑昨日微信日报并同步看板”*。
+核心机制：
+1. **准点运行 + 错过自动补全**：零点在线时准点触发；若零点客户端未开启，**下一次打开 Antigravity 后 5 分钟内**会自动检测到前一日日报缺失并按精确 `--date YYYY-MM-DD` 与私聊时间窗补跑（即使在晚上 18:00 后打开也不会抓偏窗口）。
+2. **零消耗防重复**：只要前一日 `report.json` 与 `report.md` 已生成，脚本在几十毫秒内静默退出，**不调用大模型、不产生多余对话**；内置 15 分钟在途保护、20 分钟冷却期与单日最多 2 次重试上限（避免微信密钥失效时无限循环）。
+3. **跨三端侧栏感知（AGY / DSH / CDX）**：即便未配置定时任务，每次打开「海马体居委会」侧栏时也会自动检测昨日日报是否缺失，并在顶部弹出轻量提示条支持一键补跑。
+4. **启用提示**：导入自动化模板并替换 `<PYTHON_BIN>`、`<PLUGIN_ROOT>`、`<GROUP_SET>` 后，务必在 **Automations** 面板手动点击启用（Enable）；Windows 请始终填写 Python 真实绝对路径（如 `D:\Anaconda\python.exe`），避免使用裸 `python`。
 
 ### 6. 在其他支持 MCP Apps 的客户端中使用
 
@@ -362,7 +363,7 @@ npm run build        # 一次重建 dist/app.html + docs/index.html + dist/serve
 
 **Q13：定时自动更新没触发，或者 Windows 下 `refresh` 无限卡死 / 私聊返回 `permission_denied`（0 条）怎么办？**
 按以下 3 项逐一排查（最常见原因都在这里）：
-1. **自动化还没点启用 / 半夜休眠**：打开 Antigravity 左侧 **Automations**，确认任务开关已打开；如果 `00:00` 电脑通常关机或休眠，建议改为 `09:00` / `09:30`；
+1. **自动化还没点启用 / 仍在使用旧版单次 `0 0 * * *` 模板**：打开 Antigravity 左侧 **Automations** 确认任务已开启，并升级为 v1.4 默认的 [`scripts/report_scheduler.py`](./scripts/report_scheduler.py) 自愈模板，这样即便零点关了客户端，下次打开也会在 5 分钟内自动补跑前一日日报；
 2. **Windows 裸 `python` 路径问题**：在自动化提示词与命令权限里不要写裸 `python`，改成真实绝对路径（如 `D:\Anaconda\python.exe` 或 `wechat-decrypt\.venv\Scripts\python.exe`）；
 3. **Windows 管理员权限锁死 `decrypted` 目录**：如果之前曾用**管理员身份**运行过 `wechat_summary.py refresh`，生成的 `~/.wechat-report/wechat-decrypt/decrypted` 会带高权限 ACL，导致普通后台进程访问被拒（`Access is denied`），进而引发 `refresh` 写临时文件卡死与 `get_private_chats` 报错 `permission_denied`。解决方法：先重命名或移走该 `decrypted` 目录，再在**普通权限终端**重新执行一次 `wechat_summary.py refresh --json` 重建即可。
 

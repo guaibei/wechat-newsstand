@@ -1,6 +1,6 @@
 {
   "name": "wechat-newsstand",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Unified AI hub MCP App & persistent sidebar plugin (AGY / DSH / CDX) built on top of Andrew-liu/wechat-summary: 5-min WeChat briefings, real-time read-only email relay with zero-terminal DPAPI mailbox binding UI, and group+1v1+email schedule board with .ics export.",
   "type": "module",
   "main": "./lib/index.js",

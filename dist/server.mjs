@@ -29304,6 +29304,44 @@ function formatLocalIso(dateInput = /* @__PURE__ */ new Date()) {
   const pad = (n) => String(n).padStart(2, "0");
   return `${d2.getFullYear()}-${pad(d2.getMonth() + 1)}-${pad(d2.getDate())}T${pad(d2.getHours())}:${pad(d2.getMinutes())}:${pad(d2.getSeconds())}${localTzOffsetString(d2)}`;
 }
+function formatYmdLocal(dateInput = /* @__PURE__ */ new Date()) {
+  const d2 = dateInput instanceof Date ? dateInput : new Date(dateInput);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d2.getFullYear()}-${pad(d2.getMonth() + 1)}-${pad(d2.getDate())}`;
+}
+function weekdayZhShort(dateInput) {
+  return ["\u5468\u65E5", "\u5468\u4E00", "\u5468\u4E8C", "\u5468\u4E09", "\u5468\u56DB", "\u5468\u4E94", "\u5468\u516D"][dateInput.getDay()];
+}
+function isoWeekSlug(dateInput) {
+  const d2 = new Date(Date.UTC(dateInput.getFullYear(), dateInput.getMonth(), dateInput.getDate()));
+  const dayNum = d2.getUTCDay() || 7;
+  d2.setUTCDate(d2.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d2.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil(((d2 - yearStart) / 864e5 + 1) / 7);
+  return `${d2.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+}
+function hasInflightRunDir(period, slug, maxAgeMs = 15 * 60 * 1e3) {
+  const periodDir = path2.join(REPORTS_ROOT, period);
+  if (!fs2.existsSync(periodDir)) return false;
+  const nowMs = Date.now();
+  try {
+    const entries = fs2.readdirSync(periodDir, { withFileTypes: true });
+    for (const ent of entries) {
+      if (!ent.isDirectory() || !ent.name.startsWith(`${slug}_`)) continue;
+      const runDir = path2.join(periodDir, ent.name);
+      const repJson = path2.join(runDir, "report", "report.json");
+      if (fs2.existsSync(repJson)) continue;
+      let mtimeMs = fs2.statSync(runDir).mtimeMs;
+      const repDir = path2.join(runDir, "report");
+      if (fs2.existsSync(repDir)) {
+        mtimeMs = Math.max(mtimeMs, fs2.statSync(repDir).mtimeMs);
+      }
+      if (nowMs - mtimeMs < maxAgeMs) return true;
+    }
+  } catch {
+  }
+  return false;
+}
 function parseDueIso(dueText, fallbackYear = (/* @__PURE__ */ new Date()).getFullYear()) {
   const s = String(dueText || "").trim();
   if (!s) return null;
@@ -29779,16 +29817,60 @@ var NewsstandStore = class {
       ignoredRules: this.listIgnoredRules()
     };
   }
+  getReportFreshness(reports = []) {
+    const now = /* @__PURE__ */ new Date();
+    const today = formatYmdLocal(now);
+    const yesterdayObj = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    const yesterday = formatYmdLocal(yesterdayObj);
+    const yesterdayWeekday = weekdayZhShort(yesterdayObj);
+    const hasYesterdayDaily = reports.some(
+      (r) => r.period === "daily" && (r.slug === yesterday || String(r.rangeText || "").startsWith(yesterday))
+    );
+    const yesterdayInFlight = !hasYesterdayDaily && hasInflightRunDir("daily", yesterday);
+    const dayOfWeekMon0 = (now.getDay() + 6) % 7;
+    const lastMondayObj = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayOfWeekMon0 - 7);
+    const lastSundayObj = new Date(
+      lastMondayObj.getFullYear(),
+      lastMondayObj.getMonth(),
+      lastMondayObj.getDate() + 6
+    );
+    const lastWeekStart = formatYmdLocal(lastMondayObj);
+    const lastWeekEnd = formatYmdLocal(lastSundayObj);
+    const lastWeekSlug = isoWeekSlug(lastMondayObj);
+    const hasLastWeekly = reports.some(
+      (r) => r.period === "weekly" && (r.slug === lastWeekSlug || String(r.rangeText || "").includes(lastWeekStart))
+    );
+    const lastWeekInFlight = !hasLastWeekly && hasInflightRunDir("weekly", lastWeekSlug);
+    const hasWeChatSetup = reports.length > 0 || fs2.existsSync(path2.join(os2.homedir(), ".wechat-report", "config.yaml"));
+    const usesWeekly = reports.some((r) => r.period === "weekly");
+    return {
+      today,
+      yesterday,
+      yesterdayWeekday,
+      hasYesterdayDaily,
+      yesterdayInFlight,
+      missingDailyDate: hasWeChatSetup && !hasYesterdayDaily && !yesterdayInFlight ? yesterday : null,
+      lastWeekSlug,
+      lastWeekStart,
+      lastWeekEnd,
+      hasLastWeekly,
+      lastWeekInFlight,
+      missingWeekly: hasWeChatSetup && usesWeekly && !hasLastWeekly && !lastWeekInFlight ? { slug: lastWeekSlug, start: lastWeekStart, end: lastWeekEnd } : null,
+      checkedAt: formatLocalIso(now)
+    };
+  }
   getReportDetail(reportId = null, extraMail = null) {
     const syncRes = this.syncReportsAndIngestSchedules();
     const target = reportId ? syncRes.rawMap.get(reportId) || syncRes.reports[0] && syncRes.rawMap.get(syncRes.reports[0].id) : syncRes.reports[0] && syncRes.rawMap.get(syncRes.reports[0].id);
     const mail = this.getMailBundle();
     if (extraMail) mail.config = extraMail;
+    const freshness = this.getReportFreshness(syncRes.reports);
     return {
       reports: syncRes.reports,
       activeReport: target ? { ...target, _raw: void 0, detail: target._raw } : null,
       schedules: this.listSchedules("all"),
       mail,
+      freshness,
       stats: {
         reportCount: syncRes.reports.length,
         dailyCount: syncRes.reports.filter((r) => r.period === "daily").length,
@@ -30345,7 +30427,7 @@ var {
 var server = new McpServer(
   {
     name: "wechat-newsstand-hub",
-    version: "1.3.0",
+    version: "1.4.0",
     ...TOOL_ICONS ? { icons: TOOL_ICONS } : {}
   },
   { capabilities: { resources: {}, tools: {} } }
@@ -30420,6 +30502,7 @@ server.registerTool(
   async (args = {}) => {
     const payload = getFullPayload(args?.report_id || null);
     const active = payload.activeReport;
+    const fresh = payload.freshness;
     const lines = [
       "\u5DF2\u6253\u5F00\u300C\u6D77\u9A6C\u4F53\u5C45\u59D4\u4F1A\u300D\u5E38\u9A7B\u770B\u677F\u3002",
       `- \u5DF2\u6536\u5F55\u62A5\u544A\uFF1A${payload.stats.reportCount} \u671F\uFF08\u65E5\u62A5 ${payload.stats.dailyCount} / \u5468\u62A5 ${payload.stats.weeklyCount}\uFF09`,
@@ -30427,6 +30510,13 @@ server.registerTool(
       `- \u5F85\u5904\u7406\u90AE\u4EF6\uFF1A${payload.stats.pendingMails} \u5C01\uFF08\u5DF2\u7ED1\u90AE\u7BB1 ${payload.mail.config.mailboxes.length} \u4E2A\uFF09`,
       `- \u8FDB\u884C\u4E2D\u65E5\u7A0B/DDL\uFF1A${payload.stats.pendingSchedules} \u9879`
     ];
+    if (fresh?.missingDailyDate) {
+      lines.push(
+        `- \u23F0 \u6F0F\u8DD1\u63D0\u793A\uFF1A\u6628\u65E5\uFF08${fresh.missingDailyDate} ${fresh.yesterdayWeekday}\uFF09\u65E5\u62A5\u5C1A\u672A\u751F\u6210\uFF0C\u53EF\u76F4\u63A5\u8865\u8DD1 --date ${fresh.missingDailyDate}\u3002`
+      );
+    } else if (fresh?.yesterdayInFlight) {
+      lines.push(`- \u23F3 \u6628\u65E5\uFF08${fresh.yesterday} ${fresh.yesterdayWeekday}\uFF09\u65E5\u62A5\u6B63\u5728\u751F\u6210\u4E2D\u3002`);
+    }
     return {
       content: [{ type: "text", text: lines.join("\n") }],
       structuredContent: payload
@@ -30453,18 +30543,20 @@ server.registerTool(
       new_schedules: payload.syncInfo.newSchedules,
       total_reports: payload.stats.reportCount,
       pending_schedules: payload.schedules.filter((s) => s.status === "pending"),
-      schedules_md: payload.stats.schedulesMdPath
+      schedules_md: payload.stats.schedulesMdPath,
+      freshness: payload.freshness
     };
+    const textLines = [
+      `\u540C\u6B65\u5B8C\u6210\uFF1A\u65B0\u6536\u5F55\u62A5\u544A ${summary.synced_reports} \u4EFD\uFF0C\u65B0\u589E\u65E5\u7A0B ${summary.new_schedules} \u9879\u3002`,
+      `\u5F53\u524D\u8FDB\u884C\u4E2D\u65E5\u7A0B\u5171 ${summary.pending_schedules.length} \u9879\uFF08\u5DF2\u540C\u6B65\u81F3 ${summary.schedules_md}\uFF09\u3002`
+    ];
+    if (payload.freshness?.missingDailyDate) {
+      textLines.push(
+        `\u23F0 \u63D0\u793A\uFF1A\u6628\u65E5\uFF08${payload.freshness.missingDailyDate} ${payload.freshness.yesterdayWeekday}\uFF09\u65E5\u62A5\u5C1A\u672A\u751F\u6210\uFF0C\u53EF\u76F4\u63A5\u8865\u8DD1 --date ${payload.freshness.missingDailyDate}\u3002`
+      );
+    }
     return {
-      content: [
-        {
-          type: "text",
-          text: [
-            `\u540C\u6B65\u5B8C\u6210\uFF1A\u65B0\u6536\u5F55\u62A5\u544A ${summary.synced_reports} \u4EFD\uFF0C\u65B0\u589E\u65E5\u7A0B ${summary.new_schedules} \u9879\u3002`,
-            `\u5F53\u524D\u8FDB\u884C\u4E2D\u65E5\u7A0B\u5171 ${summary.pending_schedules.length} \u9879\uFF08\u5DF2\u540C\u6B65\u81F3 ${summary.schedules_md}\uFF09\u3002`
-          ].join("\n")
-        }
-      ],
+      content: [{ type: "text", text: textLines.join("\n") }],
       structuredContent: summary
     };
   }

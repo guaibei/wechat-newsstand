@@ -31,6 +31,49 @@ export function formatLocalIso(dateInput = new Date()) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}${localTzOffsetString(d)}`;
 }
 
+function formatYmdLocal(dateInput = new Date()) {
+  const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function weekdayZhShort(dateInput) {
+  return ["周日", "周一", "周二", "周三", "周四", "周五", "周六"][dateInput.getDay()];
+}
+
+function isoWeekSlug(dateInput) {
+  const d = new Date(Date.UTC(dateInput.getFullYear(), dateInput.getMonth(), dateInput.getDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+}
+
+function hasInflightRunDir(period, slug, maxAgeMs = 15 * 60 * 1000) {
+  const periodDir = path.join(REPORTS_ROOT, period);
+  if (!fs.existsSync(periodDir)) return false;
+  const nowMs = Date.now();
+  try {
+    const entries = fs.readdirSync(periodDir, { withFileTypes: true });
+    for (const ent of entries) {
+      if (!ent.isDirectory() || !ent.name.startsWith(`${slug}_`)) continue;
+      const runDir = path.join(periodDir, ent.name);
+      const repJson = path.join(runDir, "report", "report.json");
+      if (fs.existsSync(repJson)) continue;
+      let mtimeMs = fs.statSync(runDir).mtimeMs;
+      const repDir = path.join(runDir, "report");
+      if (fs.existsSync(repDir)) {
+        mtimeMs = Math.max(mtimeMs, fs.statSync(repDir).mtimeMs);
+      }
+      if (nowMs - mtimeMs < maxAgeMs) return true;
+    }
+  } catch {
+    // ignore read errors
+  }
+  return false;
+}
+
 export function parseDueIso(dueText, fallbackYear = new Date().getFullYear()) {
   const s = String(dueText || "").trim();
   if (!s) return null;
@@ -576,6 +619,62 @@ export class NewsstandStore {
     };
   }
 
+  getReportFreshness(reports = []) {
+    const now = new Date();
+    const today = formatYmdLocal(now);
+    const yesterdayObj = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    const yesterday = formatYmdLocal(yesterdayObj);
+    const yesterdayWeekday = weekdayZhShort(yesterdayObj);
+
+    const hasYesterdayDaily = reports.some(
+      (r) =>
+        r.period === "daily" &&
+        (r.slug === yesterday || String(r.rangeText || "").startsWith(yesterday))
+    );
+    const yesterdayInFlight = !hasYesterdayDaily && hasInflightRunDir("daily", yesterday);
+
+    // Last completed Monday-Sunday natural week
+    const dayOfWeekMon0 = (now.getDay() + 6) % 7;
+    const lastMondayObj = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayOfWeekMon0 - 7);
+    const lastSundayObj = new Date(
+      lastMondayObj.getFullYear(),
+      lastMondayObj.getMonth(),
+      lastMondayObj.getDate() + 6
+    );
+    const lastWeekStart = formatYmdLocal(lastMondayObj);
+    const lastWeekEnd = formatYmdLocal(lastSundayObj);
+    const lastWeekSlug = isoWeekSlug(lastMondayObj);
+    const hasLastWeekly = reports.some(
+      (r) =>
+        r.period === "weekly" &&
+        (r.slug === lastWeekSlug || String(r.rangeText || "").includes(lastWeekStart))
+    );
+    const lastWeekInFlight = !hasLastWeekly && hasInflightRunDir("weekly", lastWeekSlug);
+
+    const hasWeChatSetup =
+      reports.length > 0 || fs.existsSync(path.join(os.homedir(), ".wechat-report", "config.yaml"));
+    const usesWeekly = reports.some((r) => r.period === "weekly");
+
+    return {
+      today,
+      yesterday,
+      yesterdayWeekday,
+      hasYesterdayDaily,
+      yesterdayInFlight,
+      missingDailyDate: hasWeChatSetup && !hasYesterdayDaily && !yesterdayInFlight ? yesterday : null,
+      lastWeekSlug,
+      lastWeekStart,
+      lastWeekEnd,
+      hasLastWeekly,
+      lastWeekInFlight,
+      missingWeekly:
+        hasWeChatSetup && usesWeekly && !hasLastWeekly && !lastWeekInFlight
+          ? { slug: lastWeekSlug, start: lastWeekStart, end: lastWeekEnd }
+          : null,
+      checkedAt: formatLocalIso(now),
+    };
+  }
+
   getReportDetail(reportId = null, extraMail = null) {
     const syncRes = this.syncReportsAndIngestSchedules();
     const target = reportId
@@ -583,12 +682,14 @@ export class NewsstandStore {
       : syncRes.reports[0] && syncRes.rawMap.get(syncRes.reports[0].id);
     const mail = this.getMailBundle();
     if (extraMail) mail.config = extraMail;
+    const freshness = this.getReportFreshness(syncRes.reports);
 
     return {
       reports: syncRes.reports,
       activeReport: target ? { ...target, _raw: undefined, detail: target._raw } : null,
       schedules: this.listSchedules("all"),
       mail,
+      freshness,
       stats: {
         reportCount: syncRes.reports.length,
         dailyCount: syncRes.reports.filter((r) => r.period === "daily").length,

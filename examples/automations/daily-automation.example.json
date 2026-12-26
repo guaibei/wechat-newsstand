@@ -1,14 +1,31 @@
 {
   "builtin": "schedule",
   "args": [
-    "CRON_TZ=Asia/Shanghai 0 0 * * *",
-    "--reuse-conversation",
-    "agentapi",
-    "new-conversation",
-    "--",
-    "请按 wechat-newsstand 技能的 5 分钟极简标准执行每日微信日报与私聊日程巡检（Windows 请将下方 <PYTHON_BIN> 替换为真实绝对路径，如 D:\\Anaconda\\python.exe 或 .venv\\Scripts\\python.exe，避免使用裸 python 命中应用商店占位符）：\n1. 刷新本地只读微信库并准备昨日关注群日报素材（`<PYTHON_BIN> <WECHAT_SUMMARY_PY> refresh --json` 与 `prepare --group-set <GROUP_SET> --period daily --json`；若 refresh 报 key_stale 或权限拒绝则直接停下提示修复）。\n2. 严控字数、去噪与脱敏：过滤本人已回复办结事项与纯水群闲聊，严禁把群里的明文密码、AppSecret 或远程验证码写入报告；topics 限 1~4 条，相对日期换算为精确 YYYY-MM-DD，绑定合法同群 chat_id 与 msg_id，完成 validate 与 render。\n3. 调用 wechat-newsstand 的 sync_reports_and_schedules 同步日报与群日程。\n4. 调用 get_private_chats 扫描昨日 1 对 1 私聊，仅提取明确日期约定、见面/出行/会议安排与未完结承诺（跳过闲聊与已办结项）；写入前先调用 manage_schedule(action='list') 去重，新约定用 manage_schedule(action='add', source_group='私聊 · 对方名字') 写入，若已有待办在昨日私聊中已得到明确回复或办结则用 manage_schedule(action='toggle') 勾选完成。\n5. 在会话输出 1 分钟速览，提示前往左侧「海马体居委会」查看与勾选。"
+    "CRON_TZ=Asia/Shanghai */5 * * * *",
+    "<PYTHON_BIN>",
+    "<PLUGIN_ROOT>/scripts/report_scheduler.py",
+    "--period",
+    "daily",
+    "--after",
+    "00:00",
+    "--group-set",
+    "<GROUP_SET>",
+    "--reuse-conversation"
   ],
   "restart_policy": "always",
-  "display_name": "微信常用群每日日报",
-  "description": "每天 00:00（若夜间电脑休眠/关机可改为 09:00）自动生成 5 分钟极简微信日报，并同步扫描 1 对 1 私聊日程写入左侧常驻看板。"
+  "display_name": "微信常用群每日日报（防漏跑自愈）",
+  "description": "默认防漏跑自愈日报调度：每天 00:00 准点生成昨日 5 分钟极简日报并扫描 1 对 1 私聊日程；若零点客户端未开启，下次打开后 5 分钟内自动补全前一日日报；已生成时零模型消耗静默跳过。",
+  "agent_permissions": {
+    "access_grants": [
+      "command(<PYTHON_BIN> <WECHAT_SUMMARY_PY> refresh)",
+      "command(<PYTHON_BIN> <WECHAT_SUMMARY_PY> prepare)",
+      "command(<PYTHON_BIN> <WECHAT_SUMMARY_PY> validate)",
+      "command(<PYTHON_BIN> <WECHAT_SUMMARY_PY> render)",
+      "read_file(<WECHAT_SUMMARY_ROOT>)",
+      "write_file(<WECHAT_SUMMARY_ROOT>)",
+      "mcp(wechat-newsstand_hub/sync_reports_and_schedules)",
+      "mcp(wechat-newsstand_hub/get_private_chats)",
+      "mcp(wechat-newsstand_hub/manage_schedule)"
+    ]
+  }
 }

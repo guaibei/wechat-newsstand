@@ -1,41 +1,58 @@
 import { App } from "@modelcontextprotocol/ext-apps";
 
 const IS_DEMO = Boolean(typeof window !== "undefined" && window.__NEWSSTAND_DEMO__);
-const app = IS_DEMO ? null : new App({ name: "海马体居委会", version: "1.2.2" }, {});
+const IS_HTTP = Boolean(typeof window !== "undefined" && window.__NEWSSTAND_TRANSPORT__ === "http");
+const app =
+  IS_DEMO || IS_HTTP
+    ? null
+    : new App(
+        { name: "海马体居委会", version: "1.3.0" },
+        { availableDisplayModes: ["inline", "fullscreen"] }
+      );
 
-const BRAND_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" aria-hidden="true">
+const BRAND_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" aria-hidden="true">
   <defs>
-    <linearGradient id="hmBg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#FFFDF8"/>
-      <stop offset="52%" stop-color="#F6F1FA"/>
-      <stop offset="100%" stop-color="#EDF5FC"/>
-    </linearGradient>
-    <linearGradient id="hmBrain" x1="0.15" y1="0" x2="0.85" y2="1">
-      <stop offset="0%" stop-color="#F9E3E8"/>
-      <stop offset="55%" stop-color="#EFC9D3"/>
-      <stop offset="100%" stop-color="#DEC6EB"/>
-    </linearGradient>
-    <linearGradient id="hmHippo" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#5B95C9"/>
-      <stop offset="100%" stop-color="#805896"/>
-    </linearGradient>
+    <clipPath id="h2-tile-clip">
+      <path d="M35 10.5 C52 9.7 76 9.8 93 10.7 C109.2 11.5 116.5 18.7 117.2 35 C117.9 52 117.8 75 117.0 92.5 C116.2 109.1 108.9 116.3 92.5 117.1 C75.5 117.9 52.5 117.8 35.5 117.0 C18.9 116.2 11.6 108.9 10.8 92.5 C10.0 75.5 10.1 52.5 10.9 35.5 C11.7 18.9 19.0 11.3 35 10.5 Z"/>
+    </clipPath>
   </defs>
-  <rect x="6" y="6" width="116" height="116" rx="30" fill="url(#hmBg)" stroke="#DED8E5" stroke-width="2.6"/>
-  <circle cx="24" cy="27" r="3.2" fill="#D4E5F5"/>
-  <circle cx="103" cy="26" r="4" fill="#FCECCF"/>
-  <circle cx="21" cy="92" r="2.5" fill="#E3DAF0"/>
-  <path d="M62 27 C52 27 44.5 32 42.5 39 C33.5 39.8 27 46.8 27 55.5 C27 60.5 29 65 32.5 68.2 C30 72.2 29.8 77.5 32.5 82.2 C36.2 88.6 43.8 92 52 91.2 C55.8 94.5 60.5 96.2 65.5 95.8 C74.5 95.2 82.5 90.5 86.2 83 C92.5 80.5 97 74.2 97 66.8 C97 62.2 95.2 58 92.2 54.8 C94.2 51 94.4 46.5 92.2 42.5 C89 36.8 83 33.8 76.8 34 C73.2 29.5 68 27 62 27 Z" fill="url(#hmBrain)" stroke="#70537F" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M47 41 C49.5 46 46 52 40.5 53.5 M75 39 C72 44.5 75.5 50 81 51.2 M36 69 C41 68.5 44.5 71 45.5 75.5" fill="none" stroke="#9B6E8E" stroke-width="2.6" stroke-linecap="round" opacity="0.62"/>
-  <path d="M48 69.5 C45.5 56 54.5 45.5 67 47.5 C78.2 49.3 83.2 60 79.5 70.5 C76.2 79.6 66.5 83.2 58.8 79.5 C53.2 76.8 52.8 70.2 57.5 66.5 C61 63.8 66 64.8 67.5 68.2" fill="none" stroke="#FFFDF9" stroke-width="11" stroke-linecap="round" opacity="0.9"/>
-  <path d="M48 69.5 C45.5 56 54.5 45.5 67 47.5 C78.2 49.3 83.2 60 79.5 70.5 C76.2 79.6 66.5 83.2 58.8 79.5 C53.2 76.8 52.8 70.2 57.5 66.5 C61 63.8 66 64.8 67.5 68.2" fill="none" stroke="url(#hmHippo)" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="51" cy="54.5" r="3.6" fill="#FFFFFF" stroke="#4E86B5" stroke-width="2.4"/>
-  <circle cx="71.5" cy="49" r="3.2" fill="#FFFFFF" stroke="#6B6FA8" stroke-width="2.2"/>
-  <circle cx="67.5" cy="68.5" r="3.8" fill="#FCECCF" stroke="#C98A3A" stroke-width="2.2"/>
-  <g transform="translate(80, 79) rotate(-6)">
-    <rect x="0" y="0" width="35" height="26" rx="7" fill="#EDF7F1" stroke="#4C9A6E" stroke-width="2.8"/>
-    <path d="M3 5.5 L17.5 16 L32 5.5" fill="none" stroke="#4C9A6E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="30" cy="2.5" r="6" fill="#D86C7E" stroke="#FFFDF8" stroke-width="2.2"/>
+  <path d="M38.4 13.9 C55.4 13.1 79.4 13.2 96.4 14.1 C112.6 14.9 119.9 22.1 120.6 38.4 C121.3 55.4 121.2 78.4 120.4 95.9 C119.6 112.5 112.3 119.7 95.9 120.5 C78.9 121.3 55.9 121.2 38.9 120.4 C22.3 119.6 15.0 112.3 14.2 95.9 C13.4 78.9 13.5 55.9 14.3 38.9 C15.1 22.3 22.4 14.7 38.4 13.9 Z" fill="#EBDCE3" opacity="0.95"/>
+  <path d="M35 10.5 C52 9.7 76 9.8 93 10.7 C109.2 11.5 116.5 18.7 117.2 35 C117.9 52 117.8 75 117.0 92.5 C116.2 109.1 108.9 116.3 92.5 117.1 C75.5 117.9 52.5 117.8 35.5 117.0 C18.9 116.2 11.6 108.9 10.8 92.5 C10.0 75.5 10.1 52.5 10.9 35.5 C11.7 18.9 19.0 11.3 35 10.5 Z" fill="#FFFDF7"/>
+  <g clip-path="url(#h2-tile-clip)">
+    <path d="M12 12 L116 12 L116 56 C86 62 42 60 12 52 Z" fill="#FAF3E8" opacity="0.72"/>
   </g>
+  <path d="M35 10.5 C52 9.7 76 9.8 93 10.7 C109.2 11.5 116.5 18.7 117.2 35 C117.9 52 117.8 75 117.0 92.5 C116.2 109.1 108.9 116.3 92.5 117.1 C75.5 117.9 52.5 117.8 35.5 117.0 C18.9 116.2 11.6 108.9 10.8 92.5 C10.0 75.5 10.1 52.5 10.9 35.5 C11.7 18.9 19.0 11.3 35 10.5 Z" fill="none" stroke="#4A4246" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="translate(2.6, 2.4)">
+    <path d="M36 53.5 C26.2 53.0 21.8 45.4 25.0 37.8 C27.2 32.6 33.2 30.0 38.8 30.8 C41.4 22.0 51.0 17.6 59.8 20.6 C65.4 16.6 75.2 17.6 80.2 24.0 C85.8 23.4 93.0 26.6 95.8 33.0 C102.0 36.4 102.4 45.8 96.2 50.8 C92.4 53.8 86.2 54.4 79.8 53.4 C73.5 55.6 64.5 55.8 58.2 53.8 C51.2 55.4 42.5 55.0 36 53.5 Z" fill="#E5D5EE" opacity="0.88"/>
+    <path d="M64 20 C74 17 90 22 95 32 C101 38 99 49 91 53 C82 56 70 54 63 47 C58 42 58 24 64 20 Z" fill="#F4C9D3" opacity="0.68"/>
+  </g>
+  <path d="M38.5 53.6 C35.2 53.8 32.0 53.0 29.4 51.2 C24.2 47.6 22.8 41.6 25.4 36.6 C27.6 32.2 33.4 29.8 38.8 30.8 C41.4 22.0 51.0 17.6 59.6 20.8 C65.2 16.8 75.0 17.8 80.0 24.2 C85.6 23.6 92.6 26.8 95.4 33.2 C101.6 36.6 102.0 45.6 96.0 50.4 C92.6 53.2 87.2 54.0 81.8 53.0" fill="none" stroke="#363033" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M38.5 53.6 C42.8 54.8 46.8 54.4 49.6 52.8 M74.0 53.2 C76.8 54.2 79.4 54.0 81.8 53.0" fill="none" stroke="#363033" stroke-width="2.6" stroke-linecap="round" opacity="0.85"/>
+  <path d="M49.5 49.8 C45.8 44.0 46.0 35.4 51.4 30.0 C57.2 24.2 66.8 23.6 73.0 28.2 C79.0 32.6 80.0 41.2 75.4 46.6 C71.2 51.6 63.4 52.2 58.8 48.0 C54.8 44.4 54.8 38.4 58.6 35.4 C62.0 32.8 67.0 34.0 68.0 37.6 C68.8 40.4 66.5 43.0 63.6 42.4" transform="translate(2.2, 2.0)" fill="none" stroke="#A4CAE6" stroke-width="7.2" stroke-linecap="round"/>
+  <path d="M49.5 49.8 C45.8 44.0 46.0 35.4 51.4 30.0 C57.2 24.2 66.8 23.6 73.0 28.2 C79.0 32.6 80.0 41.2 75.4 46.6 C71.2 51.6 63.4 52.2 58.8 48.0 C54.8 44.4 54.8 38.4 58.6 35.4 C62.0 32.8 67.0 34.0 68.0 37.6 C68.8 40.4 66.5 43.0 63.6 42.4" fill="none" stroke="#3A5872" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="64.0" cy="39.8" r="4.2" fill="#F7D272"/>
+  <circle cx="63.2" cy="39.0" r="2.8" fill="none" stroke="#363033" stroke-width="1.8"/>
+  <g transform="translate(64, 83.8) rotate(-1.5)">
+    <path d="M-38 -13.5 L-29 -19.5 L29 -19.5 L38 -13.5 L38 6 L-38 6 Z" fill="#A6D0BC" opacity="0.62"/>
+    <path d="M-29 -24.0 L17.5 -24.0 L29 -12.5 L29 8 L-29 8 Z" fill="#FFFDF8"/>
+    <path d="M-20.5 -15.2 C-10 -15.8 0 -15.6 9.5 -15.0" fill="none" stroke="#FBE29D" stroke-width="5.6" stroke-linecap="round"/>
+    <path d="M-29 4 L-29 -23.6 C-14 -24.2 3 -24.1 17.5 -23.6 L29 -12.4 L29 4" fill="none" stroke="#363033" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M17.5 -23.6 L17.5 -12.4 L29 -12.4" fill="#EFE4D2" stroke="#363033" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M-20 -15.2 C-10.5 -15.7 0 -15.5 8.8 -15.1 M-20 -7.9 C-7.5 -8.3 6 -8.1 17.5 -7.7" fill="none" stroke="#363033" stroke-width="2.0" stroke-linecap="round" opacity="0.72"/>
+    <path d="M-38 -13.8 L0 9.6 L38 -13.8 L38 15.8 C38 21.4 34.2 24.4 28.5 24.6 C10 25.2 -10 25.2 -28.5 24.6 C-34.2 24.4 -38 21.4 -38 15.8 Z" transform="translate(2.8, 2.5)" fill="#BBE0CE" opacity="0.93"/>
+    <path d="M-35.5 22.0 L0 2.6 L35.5 22.0 C31.5 24.4 23.5 25.0 0 25.0 C-23.5 25.0 -31.5 24.4 -35.5 22.0 Z" transform="translate(2.2, 2.0)" fill="#9ACAB4" opacity="0.62"/>
+    <path d="M-32 10 L-22 20 M-32 2 L-16 18 M-27 -3 L-12 12 M26 14 L33 7 M20 18 L33 5" fill="none" stroke="#5B927A" stroke-width="1.6" stroke-linecap="round" opacity="0.42"/>
+    <path d="M-38.4 -13.5 C-38.7 -1.5 -38.6 8.2 -38.3 15.6 C-38.1 21.2 -34.2 24.2 -28.5 24.4 C-10 25.0 10 25.0 28.5 24.4 C34.2 24.2 38.1 21.2 38.3 15.6 C38.6 8.2 38.7 -1.5 38.4 -13.5" fill="none" stroke="#363033" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M-38.2 -13.5 C-24.5 -4.8 -11 3.2 0 9.8 C11 3.2 24.5 -4.8 38.2 -13.5" fill="none" stroke="#363033" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M-35.5 21.6 L-10.8 4.0 M35.5 21.6 L10.8 4.0" fill="none" stroke="#363033" stroke-width="2.1" stroke-linecap="round" opacity="0.55"/>
+    <path d="M1.2 15.8 C-3.2 12.2 -5.8 9.0 -4.7 6.2 C-3.7 3.6 -0.6 3.6 1.2 6.0 C3.0 3.6 6.1 3.6 7.1 6.2 C8.2 9.0 5.6 12.2 1.2 15.8 Z" fill="#E592A3"/>
+    <path d="M0 14.6 C-4.2 11.2 -6.6 8.2 -5.6 5.5 C-4.6 3.0 -1.6 3.0 0 5.3 C1.6 3.0 4.6 3.0 5.6 5.5 C6.6 8.2 4.2 11.2 0 14.6 Z" fill="none" stroke="#363033" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <circle cx="103.0" cy="24.4" r="6.4" fill="#FBE5A8" opacity="0.86"/>
+  <path d="M101.6 17.2 C102.1 21.4 103.3 22.6 107.5 23.1 C103.3 23.6 102.1 24.8 101.6 29.0 C101.1 24.8 99.9 23.6 95.7 23.1 C99.9 22.6 101.1 21.4 101.6 17.2 Z" fill="#FFFDF7" stroke="#363033" stroke-width="1.9" stroke-linejoin="round"/>
+  <circle cx="24.2" cy="24.6" r="4.0" fill="#F2C6CE" opacity="0.88"/>
+  <path d="M23.4 19.8 C23.7 22.4 24.4 23.1 27.0 23.4 C24.4 23.7 23.7 24.4 23.4 27.0 C23.1 24.4 22.4 23.7 19.8 23.4 C22.4 23.1 23.1 22.4 23.4 19.8 Z" fill="#FFFDF7" stroke="#363033" stroke-width="1.6" stroke-linejoin="round"/>
+  <circle cx="105.5" cy="54.2" r="2.0" fill="#363033" opacity="0.62"/>
 </svg>`;
 
 const FONT_SIZES = [14, 15.5, 17.5];
@@ -481,7 +498,31 @@ async function callServer(name, args = {}) {
   else state.busy = true;
   render();
   try {
-    const res = await app.callServerTool({ name, arguments: args });
+    let res;
+    if (IS_HTTP) {
+      const rpcUrl =
+        (typeof window !== "undefined" && window.__NEWSSTAND_RPC_URL__) ||
+        "/api/wechat-newsstand/rpc";
+      const resp = await fetch(rpcUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, arguments: args }),
+      });
+      if (!resp.ok) {
+        let errText = `HTTP ${resp.status}`;
+        try {
+          const errBody = await resp.json();
+          errText = errBody?.content?.[0]?.text || errBody?.error || errText;
+        } catch {
+          // ignore non-JSON body
+        }
+        showToast(`调用失败：${errText}`);
+        return null;
+      }
+      res = await resp.json();
+    } else {
+      res = await app.callServerTool({ name, arguments: args });
+    }
     if (res?.isError) {
       showToast(res?.content?.[0]?.text || "操作失败");
       return null;
@@ -1393,7 +1434,7 @@ function render() {
   const mbCount = (data.mail?.config?.mailboxes || []).length;
   const chatCount = data.activeReport?.detail?.meta?.chats?.length || data.activeReport?.chatCount || 0;
   const scopeLabel = chatCount > 0 ? `${chatCount} 群 + 私聊 + ${mbCount} 邮箱` : `群聊 + 私聊 + ${mbCount} 邮箱`;
-  const canMsg = !IS_DEMO && Boolean(state.hostCaps?.message);
+  const canMsg = !IS_DEMO && (IS_HTTP || Boolean(state.hostCaps?.message));
 
   root.innerHTML = `
     <header class="topbar">
@@ -1821,7 +1862,7 @@ document.addEventListener("click", async (e) => {
   } else if (act === "open-url") {
     const url = btn.getAttribute("data-url");
     if (url) {
-      if (IS_DEMO) {
+      if (IS_DEMO || IS_HTTP) {
         window.open(url, "_blank", "noopener");
       } else {
         try {
@@ -1886,28 +1927,32 @@ document.addEventListener("click", async (e) => {
     } catch {
       showToast("请直接从保存位置导入 .ics");
     }
-  } else if (act === "ask-daily" && app) {
-    await app.sendMessage({
-      role: "user",
-      content: [
-        {
-          type: "text",
-          text: "请刷新本地微信库并按 5 分钟极简标准生成最新一期关注群日报（过滤已回复办结项与闲聊，只保留重要通知、未完跟进与日程约定），同时扫描 1 对 1 私聊日程并巡检已绑定邮箱同步到「海马体居委会」看板。",
-        },
-      ],
-    });
-    showToast("已触发生成日报");
-  } else if (act === "ask-weekly" && app) {
-    await app.sendMessage({
-      role: "user",
-      content: [
-        {
-          type: "text",
-          text: "请刷新本地微信库并按 5 分钟极简标准生成本周关注群周报（过滤已办结项与闲聊，只保留核心进展、通知安排与未完日程），并核对 1 对 1 私聊约定与邮箱记录同步到看板。",
-        },
-      ],
-    });
-    showToast("已触发生成周报");
+  } else if (act === "ask-daily" && (IS_HTTP || app)) {
+    const text =
+      "请刷新本地微信库并按 5 分钟极简标准生成最新一期关注群日报（过滤已回复办结项与闲聊，只保留重要通知、未完跟进与日程约定），同时扫描 1 对 1 私聊日程并巡检已绑定邮箱同步到「海马体居委会」看板。";
+    if (IS_HTTP) {
+      window.parent.postMessage({ type: "wechat-newsstand:prompt", text }, "*");
+      showToast("已发送到侧栏对话，可直接回车执行");
+    } else {
+      await app.sendMessage({
+        role: "user",
+        content: [{ type: "text", text }],
+      });
+      showToast("已触发生成日报");
+    }
+  } else if (act === "ask-weekly" && (IS_HTTP || app)) {
+    const text =
+      "请刷新本地微信库并按 5 分钟极简标准生成本周关注群周报（过滤已办结项与闲聊，只保留核心进展、通知安排与未完日程），并核对 1 对 1 私聊约定与邮箱记录同步到看板。";
+    if (IS_HTTP) {
+      window.parent.postMessage({ type: "wechat-newsstand:prompt", text }, "*");
+      showToast("已发送到侧栏对话，可直接回车执行");
+    } else {
+      await app.sendMessage({
+        role: "user",
+        content: [{ type: "text", text }],
+      });
+      showToast("已触发生成周报");
+    }
   }
 });
 
@@ -1952,15 +1997,28 @@ async function init() {
     return;
   }
 
+  if (IS_HTTP) {
+    applyFontSize();
+    try {
+      await callServer("ui_load", {});
+    } catch (err) {
+      state.error = String(err?.message || err);
+    } finally {
+      state.loading = false;
+      render();
+    }
+    return;
+  }
+
   try {
     await app.connect();
     state.hostCaps = app.getHostCapabilities() || {};
     applyFontSize();
     if (!state.data) {
       await callServer("ui_load", {});
-    } else {
-      render();
     }
+    state.loading = false;
+    render();
   } catch (err) {
     state.loading = false;
     state.error = String(err?.message || err);

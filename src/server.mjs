@@ -8,19 +8,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps";
 import { z } from "zod";
-import { NewsstandStore } from "./store.mjs";
-import {
-  MAIL_PRESETS,
-  appendHitsToLedger,
-  deleteMailboxSecret,
-  getPublicMailConfig,
-  loadMailConfig,
-  resolveSecretFilePath,
-  runCheckMail,
-  sanitizeMailboxId,
-  saveDpapiSecret,
-  saveMailConfig,
-} from "./mail.mjs";
+import { createHubRuntime, resolveDefaultDataDir } from "./hub-core.mjs";
+import { getPublicMailConfig, loadMailConfig, saveMailConfig } from "./mail.mjs";
 
 const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -41,121 +30,53 @@ function resolvePythonBin() {
   return process.platform === "win32" ? "python" : "python3";
 }
 
+function loadLogoDataUri() {
+  try {
+    const candidates = [
+      path.join(PLUGIN_ROOT, "assets", "logo.svg"),
+      path.join(PLUGIN_ROOT, "icon.svg"),
+    ];
+    for (const logoPath of candidates) {
+      if (fs.existsSync(logoPath)) {
+        const buf = fs.readFileSync(logoPath);
+        if (buf.length > 0) {
+          return `data:image/svg+xml;base64,${buf.toString("base64")}`;
+        }
+      }
+    }
+  } catch {
+    // non-fatal fallback
+  }
+  return null;
+}
+
 const APP_URI = "ui://wechat-newsstand/app.html";
 const APP_HTML_PATH =
   process.env.WECHAT_NEWSSTAND_APP_HTML ||
   path.join(PLUGIN_ROOT, "dist", "app.html");
 
-function parseDataDir() {
-  for (let i = 2; i < process.argv.length; i++) {
-    const arg = process.argv[i];
-    if (arg.startsWith("--data-dir=")) return arg.slice("--data-dir=".length);
-    if (arg === "--data-dir" && process.argv[i + 1]) return process.argv[i + 1];
-  }
-  return path.join(PLUGIN_ROOT, "data");
-}
+const LOGO_DATA_URI = loadLogoDataUri();
+const TOOL_ICONS = LOGO_DATA_URI
+  ? [{ src: LOGO_DATA_URI, mimeType: "image/svg+xml", sizes: ["any"] }]
+  : undefined;
 
-const DATA_DIR = parseDataDir();
-const store = new NewsstandStore(DATA_DIR);
-
-// Sync reports & align ignored senders between mailboxes.json and SQLite
-try {
-  store.syncReportsAndIngestSchedules();
-  const cfg = loadMailConfig();
-  store.syncIgnoredRulesFromList(cfg.ignored_senders);
-} catch (err) {
-  console.error("[wechat-newsstand] initial sync error:", err);
-}
-
-function getFullPayload(reportId = null) {
-  return store.getReportDetail(reportId, getPublicMailConfig());
-}
-
-function persistIgnoredRulesToConfig() {
-  const cfg = loadMailConfig();
-  const dbRules = store.listIgnoredRules().map((r) => r.pattern);
-  cfg.ignored_senders = [...new Set([...(cfg.ignored_senders || []), ...dbRules])];
-  saveMailConfig(cfg);
-  return cfg;
-}
-
-let mailCheckRunning = false;
-let autoPollTimer = null;
-
-async function performMailCheck({ mailboxId = "", days = undefined } = {}) {
-  if (mailCheckRunning) {
-    return { status: "busy", message: "正在巡检邮件，请稍候…", mailboxes: [], new_hits: [] };
-  }
-  mailCheckRunning = true;
-  try {
-    const cfg = loadMailConfig();
-    const dbRules = store.listIgnoredRules().map((r) => r.pattern);
-    const mergedIgnore = [...new Set([...(cfg.ignored_senders || []), ...dbRules])];
-    const result = await runCheckMail({
-      mailboxId,
-      days,
-      mode: cfg.mode,
-      scanJunk: cfg.scan_junk,
-      extraIgnored: mergedIgnore,
-    });
-    const ingested = store.ingestMailResult(result);
-    let ledgerResult = { updated: false, added: 0 };
-    if (cfg.ledger_md_path && ingested.insertedHits.length > 0) {
-      ledgerResult = appendHitsToLedger(cfg.ledger_md_path, result.new_hits || []);
-    }
-    return {
-      ...result,
-      ingested_count: ingested.insertedHits.length,
-      created_schedules: ingested.createdSchedules,
-      ledger_updated: ledgerResult.updated,
-      ledger_added: ledgerResult.added,
-    };
-  } finally {
-    mailCheckRunning = false;
-  }
-}
-
-function restartAutoPoll() {
-  if (autoPollTimer) {
-    clearInterval(autoPollTimer);
-    autoPollTimer = null;
-  }
-  const cfg = loadMailConfig();
-  const mins = Number(cfg.auto_poll_minutes || 0);
-  const hasEnabled = (cfg.mailboxes || []).some((m) => m.enabled !== false);
-  if (!hasEnabled || mins <= 0) return;
-
-  const intervalMs = Math.max(5, mins) * 60 * 1000;
-  autoPollTimer = setInterval(() => {
-    performMailCheck().catch((err) => {
-      console.error("[wechat-newsstand] auto mail poll error:", err?.message || err);
-    });
-  }, intervalMs);
-  if (typeof autoPollTimer.unref === "function") autoPollTimer.unref();
-}
-
-restartAutoPoll();
-
-// Gentle catch-up poll 15s after startup if mail hasn't been checked recently
-const bootCheckTimer = setTimeout(() => {
-  try {
-    const cfg = loadMailConfig();
-    const mins = Number(cfg.auto_poll_minutes || 0);
-    const hasEnabled = (cfg.mailboxes || []).some((m) => m.enabled !== false);
-    if (!hasEnabled || mins <= 0) return;
-    const lastAt = store.getMailMeta("last_check_at", "");
-    const lastMs = lastAt ? Date.parse(lastAt.replace(" ", "T") + "+08:00") : 0;
-    if (!lastMs || Date.now() - lastMs > mins * 60 * 1000) {
-      performMailCheck().catch(() => {});
-    }
-  } catch {
-    // non-fatal
-  }
-}, 15000);
-if (typeof bootCheckTimer.unref === "function") bootCheckTimer.unref();
+const DATA_DIR = resolveDefaultDataDir(process.argv);
+const runtime = createHubRuntime({ dataDir: DATA_DIR });
+const {
+  store,
+  getFullPayload,
+  performMailCheck,
+  persistIgnoredRulesToConfig,
+  dispatchUiTool,
+  close: closeRuntime,
+} = runtime;
 
 const server = new McpServer(
-  { name: "wechat-newsstand-hub", version: "1.2.2" },
+  {
+    name: "wechat-newsstand-hub",
+    version: "1.3.0",
+    ...(TOOL_ICONS ? { icons: TOOL_ICONS } : {}),
+  },
   { capabilities: { resources: {}, tools: {} } }
 );
 
@@ -166,6 +87,10 @@ const RESOURCE_META = {
       resourceDomains: ["https://cdn.jsdelivr.net"],
     },
   },
+  "openai/ui": {
+    availableDisplayModes: ["fullscreen", "inline"],
+    preferredDisplayMode: "fullscreen",
+  },
 };
 
 server.registerResource(
@@ -175,6 +100,7 @@ server.registerResource(
     title: "海马体居委会",
     description: "极简手写风微信日报/周报、招聘邮件中转台、可视化邮箱绑定与统一日程看板",
     mimeType: RESOURCE_MIME_TYPE,
+    ...(TOOL_ICONS ? { icons: TOOL_ICONS } : {}),
     _meta: RESOURCE_META,
   },
   async (uri) => {
@@ -192,7 +118,7 @@ server.registerResource(
   }
 );
 
-// Primary Entrypoint Tool: persistent left sidebar (global) + right side pane (aux_pane)
+// Primary Entrypoint Tool: persistent sidebar in Antigravity (global + aux_pane) & OpenAI Codex Desktop (global + thread)
 server.registerTool(
   "open_newsstand",
   {
@@ -202,12 +128,25 @@ server.registerTool(
     inputSchema: {
       report_id: z.string().optional().describe("可选：指定打开某一期报告 ID"),
     },
+    ...(TOOL_ICONS ? { icons: TOOL_ICONS } : {}),
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
     _meta: {
       ui: { resourceUri: APP_URI },
       "com.google.antigravity/ui": {
         entrypoints: [
           { type: "global", title: "海马体居委会" },
           { type: "aux_pane", title: "海马体居委会" },
+        ],
+      },
+      "openai/ui": {
+        entrypoints: [
+          { type: "global", header: { enabled: true } },
+          { type: "thread" },
         ],
       },
     },
@@ -237,6 +176,12 @@ server.registerTool(
     description:
       "扫描本地 wechat-summary 归档目录中最新生成的日报/周报 report.json，自动把「值得跟进」与「与我相关」日程写入持久化日程库并同步 schedules.md。",
     inputSchema: {},
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
   },
   async () => {
     const payload = getFullPayload(null);
@@ -273,6 +218,12 @@ server.registerTool(
       mailbox_id: z.string().optional().describe("可选：仅巡检指定邮箱 ID"),
       days: z.number().optional().describe("可选：回看天数（1–60）"),
     },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
   },
   async (args = {}) => {
     const result = await performMailCheck({
@@ -300,7 +251,8 @@ server.registerTool(
   "manage_mail_hub",
   {
     title: "管理邮件命中记录与拉黑规则",
-    description: "查询邮件中转台命中记录、标记已处理/已忽略、推送到日程看板，或维护永久拉黑发件人/域名（不涉及任何授权码）。",
+    description:
+      "查询邮件中转台命中记录、标记已处理/已忽略、推送到日程看板，或维护永久拉黑发件人/域名（不涉及任何授权码）。",
     inputSchema: {
       action: z.enum([
         "status",
@@ -316,6 +268,12 @@ server.registerTool(
       status: z.enum(["all", "new", "handled", "ignored"]).optional(),
       pattern: z.string().optional(),
       note: z.string().optional(),
+    },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
     },
   },
   async (args) => {
@@ -402,6 +360,12 @@ server.registerTool(
       source_group: z.string().optional(),
       notes: z.string().optional(),
     },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
   },
   async (args) => {
     if (args.action === "list") {
@@ -473,6 +437,12 @@ server.registerTool(
       max_chats: z.number().optional().describe("最多返回私聊人数（默认 40）"),
       max_msgs: z.number().optional().describe("每人最多返回消息条数（默认 80）"),
     },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
   },
   async (args = {}) => {
     const pyBin = resolvePythonBin();
@@ -523,15 +493,15 @@ server.registerTool(
     title: "加载看板状态",
     description: "App 内部切换报告或刷新状态",
     inputSchema: { report_id: z.string().optional() },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
     _meta: APP_ONLY,
   },
-  async (args = {}) => {
-    const payload = getFullPayload(args?.report_id || null);
-    return {
-      content: [{ type: "text", text: "ok" }],
-      structuredContent: payload,
-    };
-  }
+  async (args = {}) => dispatchUiTool("ui_load", args)
 );
 
 server.registerTool(
@@ -544,15 +514,15 @@ server.registerTool(
       status: z.enum(["pending", "done", "cancelled"]).optional(),
       active_report_id: z.string().optional(),
     },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
     _meta: APP_ONLY,
   },
-  async (args) => {
-    store.toggleSchedule(args.id, args.status || null);
-    return {
-      content: [{ type: "text", text: "ok" }],
-      structuredContent: getFullPayload(args.active_report_id || null),
-    };
-  }
+  async (args) => dispatchUiTool("ui_toggle_schedule", args)
 );
 
 server.registerTool(
@@ -572,15 +542,15 @@ server.registerTool(
       notes: z.string().optional(),
       active_report_id: z.string().optional(),
     },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
     _meta: APP_ONLY,
   },
-  async (args) => {
-    store.upsertSchedule(args);
-    return {
-      content: [{ type: "text", text: "ok" }],
-      structuredContent: getFullPayload(args.active_report_id || null),
-    };
-  }
+  async (args) => dispatchUiTool("ui_save_schedule", args)
 );
 
 server.registerTool(
@@ -592,15 +562,15 @@ server.registerTool(
       id: z.number(),
       active_report_id: z.string().optional(),
     },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
     _meta: APP_ONLY,
   },
-  async (args) => {
-    store.deleteSchedule(args.id);
-    return {
-      content: [{ type: "text", text: "ok" }],
-      structuredContent: getFullPayload(args.active_report_id || null),
-    };
-  }
+  async (args) => dispatchUiTool("ui_delete_schedule", args)
 );
 
 server.registerTool(
@@ -609,15 +579,15 @@ server.registerTool(
     title: "导出日历 ICS",
     description: "App 内部导出 .ics 文件",
     inputSchema: {},
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
     _meta: APP_ONLY,
   },
-  async () => {
-    const res = store.exportIcs();
-    return {
-      content: [{ type: "text", text: res.savedPath }],
-      structuredContent: res,
-    };
-  }
+  async (args = {}) => dispatchUiTool("ui_export_ics", args)
 );
 
 server.registerTool(
@@ -630,21 +600,15 @@ server.registerTool(
       days: z.number().optional(),
       active_report_id: z.string().optional(),
     },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
     _meta: APP_ONLY,
   },
-  async (args = {}) => {
-    const mailCheckResult = await performMailCheck({
-      mailboxId: args.mailbox_id || "",
-      days: args.days,
-    });
-    return {
-      content: [{ type: "text", text: mailCheckResult.status || "ok" }],
-      structuredContent: {
-        ...getFullPayload(args.active_report_id || null),
-        mailCheckResult,
-      },
-    };
-  }
+  async (args = {}) => dispatchUiTool("ui_check_mail", args)
 );
 
 server.registerTool(
@@ -659,26 +623,15 @@ server.registerTool(
       pattern: z.string().optional(),
       active_report_id: z.string().optional(),
     },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
     _meta: APP_ONLY,
   },
-  async (args) => {
-    let info = null;
-    if (args.action === "set_status") {
-      info = store.updateMailStatus(args.id, args.status || "handled");
-    } else if (args.action === "promote") {
-      info = store.promoteMailToSchedule(args.id);
-    } else if (args.action === "ignore_sender") {
-      info = store.ignoreSenderByMailId(args.id, args.pattern || "");
-      if (info) persistIgnoredRulesToConfig();
-    }
-    return {
-      content: [{ type: "text", text: "ok" }],
-      structuredContent: {
-        ...getFullPayload(args.active_report_id || null),
-        mailActionResult: info,
-      },
-    };
-  }
+  async (args) => dispatchUiTool("ui_mail_action", args)
 );
 
 // App-only: secrets sent straight from UI -> stdin -> Windows DPAPI (model never sees them!)
@@ -700,70 +653,15 @@ server.registerTool(
       test_after_save: z.boolean().optional(),
       active_report_id: z.string().optional(),
     },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: true,
+    },
     _meta: APP_ONLY,
   },
-  async (args) => {
-    const cfg = loadMailConfig();
-    const user = String(args.user || "").trim();
-    const presetObj = MAIL_PRESETS.find((p) => p.id === args.preset);
-    const host = String(args.host || presetObj?.host || "").trim();
-    const port = Math.max(1, Math.min(65535, Number(args.port || presetObj?.port || 993)));
-    if (!user || !user.includes("@")) {
-      return { isError: true, content: [{ type: "text", text: "请输入有效的邮箱地址" }] };
-    }
-    if (!host) {
-      return { isError: true, content: [{ type: "text", text: "请填写 IMAP 服务器地址" }] };
-    }
-
-    const rawId = args.id || `${args.preset || "mail"}_${user.split("@")[0]}`;
-    const mbId = sanitizeMailboxId(rawId);
-    const idx = cfg.mailboxes.findIndex((m) => m.id === mbId);
-    const existing = idx >= 0 ? cfg.mailboxes[idx] : null;
-    const secretFileRel = existing?.secret_file || `${mbId}_auth.dpapi`;
-
-    const mbObj = {
-      id: mbId,
-      label: String(args.label || presetObj?.name || user).trim(),
-      user,
-      host,
-      port,
-      preset: args.preset || existing?.preset || "custom",
-      imap_id: args.imap_id !== undefined ? Boolean(args.imap_id) : Boolean(presetObj?.imap_id ?? existing?.imap_id),
-      secret_file: secretFileRel,
-      extra_folder_hints: existing?.extra_folder_hints || ["junk", "spam", "垃圾"],
-      enabled: args.enabled !== undefined ? Boolean(args.enabled) : true,
-    };
-
-    if (args.secret && String(args.secret).trim()) {
-      try {
-        const fullSecretPath = resolveSecretFilePath(mbObj);
-        await saveDpapiSecret(fullSecretPath, args.secret);
-      } catch (err) {
-        return { isError: true, content: [{ type: "text", text: String(err?.message || err) }] };
-      }
-    }
-
-    if (idx >= 0) {
-      cfg.mailboxes[idx] = mbObj;
-    } else {
-      cfg.mailboxes.push(mbObj);
-    }
-    saveMailConfig(cfg);
-    restartAutoPoll();
-
-    let testResult = null;
-    if (args.test_after_save) {
-      testResult = await runCheckMail({ mailboxId: mbId, testOnly: true });
-    }
-    return {
-      content: [{ type: "text", text: "ok" }],
-      structuredContent: {
-        ...getFullPayload(args.active_report_id || null),
-        savedMailboxId: mbId,
-        testResult,
-      },
-    };
-  }
+  async (args) => dispatchUiTool("ui_save_mailbox", args)
 );
 
 server.registerTool(
@@ -775,18 +673,15 @@ server.registerTool(
       id: z.string(),
       active_report_id: z.string().optional(),
     },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
     _meta: APP_ONLY,
   },
-  async (args) => {
-    const testResult = await runCheckMail({ mailboxId: args.id, testOnly: true });
-    return {
-      content: [{ type: "text", text: testResult.status || "ok" }],
-      structuredContent: {
-        ...getFullPayload(args.active_report_id || null),
-        testResult,
-      },
-    };
-  }
+  async (args) => dispatchUiTool("ui_test_mailbox", args)
 );
 
 server.registerTool(
@@ -799,22 +694,15 @@ server.registerTool(
       delete_secret: z.boolean().optional(),
       active_report_id: z.string().optional(),
     },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
     _meta: APP_ONLY,
   },
-  async (args) => {
-    const cfg = loadMailConfig();
-    const target = cfg.mailboxes.find((m) => m.id === args.id);
-    if (target && args.delete_secret !== false) {
-      deleteMailboxSecret(target);
-    }
-    cfg.mailboxes = cfg.mailboxes.filter((m) => m.id !== args.id);
-    saveMailConfig(cfg);
-    restartAutoPoll();
-    return {
-      content: [{ type: "text", text: "ok" }],
-      structuredContent: getFullPayload(args.active_report_id || null),
-    };
-  }
+  async (args) => dispatchUiTool("ui_delete_mailbox", args)
 );
 
 server.registerTool(
@@ -833,43 +721,33 @@ server.registerTool(
       extra_keywords: z.array(z.string()).optional(),
       active_report_id: z.string().optional(),
     },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
     _meta: APP_ONLY,
   },
-  async (args) => {
-    const cfg = loadMailConfig();
-    if (args.mode === "digest" || args.mode === "recruit_only") cfg.mode = args.mode;
-    if (args.scan_junk !== undefined) cfg.scan_junk = Boolean(args.scan_junk);
-    if (args.auto_poll_minutes !== undefined) cfg.auto_poll_minutes = args.auto_poll_minutes;
-    if (args.default_lookback_days !== undefined) cfg.default_lookback_days = args.default_lookback_days;
-    if (args.ledger_md_path !== undefined) cfg.ledger_md_path = String(args.ledger_md_path || "").trim();
-    if (Array.isArray(args.extra_keywords)) cfg.extra_keywords = args.extra_keywords;
-
-    if (args.add_ignored && String(args.add_ignored).trim()) {
-      const norm = store.addIgnoredRule(args.add_ignored, "在邮箱设置中手动拉黑");
-      if (norm && !cfg.ignored_senders.includes(norm)) cfg.ignored_senders.push(norm);
-    }
-    if (args.remove_ignored && String(args.remove_ignored).trim()) {
-      const norm = String(args.remove_ignored).trim().toLowerCase();
-      store.removeIgnoredRule(norm);
-      cfg.ignored_senders = (cfg.ignored_senders || []).filter((x) => x !== norm);
-    }
-    saveMailConfig(cfg);
-    restartAutoPoll();
-    return {
-      content: [{ type: "text", text: "ok" }],
-      structuredContent: getFullPayload(args.active_report_id || null),
-    };
-  }
+  async (args) => dispatchUiTool("ui_save_mail_settings", args)
 );
 
+// Preserve `icons` on `open_newsstand` in `tools/list` (older McpServer.registerTool drops `icons`)
+if (TOOL_ICONS && server.server?._requestHandlers?.has("tools/list")) {
+  const origListTools = server.server._requestHandlers.get("tools/list");
+  server.server._requestHandlers.set("tools/list", async (request, extra) => {
+    const res = await origListTools(request, extra);
+    if (res && Array.isArray(res.tools)) {
+      res.tools = res.tools.map((tool) =>
+        tool.name === "open_newsstand" && !tool.icons ? { ...tool, icons: TOOL_ICONS } : tool
+      );
+    }
+    return res;
+  });
+}
+
 function shutdown() {
-  if (autoPollTimer) clearInterval(autoPollTimer);
-  clearTimeout(bootCheckTimer);
-  try {
-    store.close();
-  } catch {
-    // ignore
-  }
+  closeRuntime();
   process.exit(0);
 }
 process.on("SIGINT", shutdown);

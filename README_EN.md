@@ -1,18 +1,18 @@
 <div align="center">
-  <img src="./assets/logo.svg" width="84" height="84" alt="WeChat Newsstand Logo" />
+  <img src="./assets/logo.svg" width="84" height="84" alt="海马体居委会 · WeChat Newsstand Logo" />
   <h1>WeChat Newsstand · 海马体居委会</h1>
   <p>
-    <strong>An opinionated MCP App sidebar frontend &amp; workflow refinement built on top of <a href="https://github.com/Andrew-liu/wechat-summary">Andrew-liu/wechat-summary</a>.</strong>
+    <strong>An opinionated unified AI hub &amp; persistent sidebar built on top of <a href="https://github.com/Andrew-liu/wechat-summary">Andrew-liu/wechat-summary</a> — natively adapted for AGY, DSH &amp; CDX.</strong>
   </p>
   <p>
-    Turn 999+ noisy WeChat group messages and scattered 1-on-1 plans into a calm, 5-minute handwritten morning brief &amp; unified deadline board · Zero-Black Warm Palette · One-Click <code>.ics</code> Export · Local Read-Only
+    Fold 999+ noisy WeChat group messages, 1-on-1 plans, and multi-mailbox emails into a calm, 5-minute handwritten morning brief &amp; 3-source deadline board · Zero-Chat Persistent Sidebar (AGY / DSH / CDX) · Ad-Filtered Mail Digest · Zero-Terminal DPAPI Binding · One-Click <code>.ics</code> Export · Local Read-Only
   </p>
   <p>
     <a href="https://guaibei.github.io/wechat-newsstand/"><strong>✨ Live Interactive Demo</strong></a>
     &nbsp;·&nbsp;
     <a href="./README.md">中文文档</a>
     &nbsp;·&nbsp;
-    <a href="#quick-install">Quick Install</a>
+    <a href="#quick-install">Quick Install (AGY / DSH / CDX)</a>
     &nbsp;·&nbsp;
     <a href="#user-guide-step-by-step">User Guide</a>
     &nbsp;·&nbsp;
@@ -21,6 +21,7 @@
     <a href="#privacy--compliance">Privacy &amp; Compliance</a>
   </p>
   <p>
+    <img src="https://img.shields.io/badge/Hosts-AGY_%7C_DSH_%7C_CDX-2E7D70?style=flat-square" alt="AGY | DSH | CDX" />
     <img src="https://img.shields.io/badge/MCP_App-SEP--1865-4E86B5?style=flat-square" alt="MCP App" />
     <img src="https://img.shields.io/badge/Node-%3E%3D22.5-4C9A6E?style=flat-square" alt="Node >=22.5" />
     <img src="https://img.shields.io/badge/License-MIT-C97A84?style=flat-square" alt="MIT License" />
@@ -32,31 +33,38 @@
 
 <p align="center">
   <a href="https://guaibei.github.io/wechat-newsstand/">
-    <img src="./docs/assets/preview-daily.png" alt="WeChat Newsstand Daily & Schedule Board Preview" width="100%" />
+    <img src="./docs/assets/preview-daily.png" alt="海马体居委会 (WeChat Newsstand) Daily Brief, Mail Highlights &amp; 3-Source Schedule Board Preview" width="100%" />
   </a>
 </p>
 
-> 💡 **Try before installing**: Open the **[Live Interactive Demo](https://guaibei.github.io/wechat-newsstand/)** directly in your browser to browse daily & weekly briefs, filter groups, toggle schedules, and download a sample `.ics` file—zero setup required.
+> 💡 **Try before installing**: Open the **[Live Interactive Demo](https://guaibei.github.io/wechat-newsstand/)** directly in your browser to explore the 5-minute daily &amp; weekly brief, the ad-filtered **Mail Hub**, interactive **Mailbox Settings** &amp; **Onboarding Guide**, 3-source schedule board, and sample `.ics` export—zero setup required.
 
 ---
 
-> 🤝 **Upstream Credit & Scope**: This project is a **refinement and companion sidebar UI** built on top of **[`Andrew-liu/wechat-summary`](https://github.com/Andrew-liu/wechat-summary)** (which powers local read-only group report generation and `report.json`) and optionally **[`WeinanHu/wechat-decrypt`](https://github.com/WeinanHu/wechat-decrypt)** (local read-only SQLite mirror ecosystem), with handwritten visual aesthetics inspired by Lauren Tan ([`@poteto`](https://github.com/poteto)). All core WeChat digest extraction stays with upstream; this plugin focuses strictly on **in-client sidebar UX, 5-minute signal compression, and a unified group + 1-on-1 schedule workflow**.
+> 🤝 **Upstream Credit & Scope**: This project is a **refinement and companion unified AI hub** built on top of **[`Andrew-liu/wechat-summary`](https://github.com/Andrew-liu/wechat-summary)** (local read-only group report generation and `report.json`) and optionally **[`WeinanHu/wechat-decrypt`](https://github.com/WeinanHu/wechat-decrypt)** (local read-only SQLite mirror ecosystem), with handwritten visual aesthetics inspired by Lauren Tan ([`@poteto`](https://github.com/poteto)). All core WeChat digest extraction stays with upstream; this plugin focuses strictly on **in-client sidebar UX, 5-minute signal compression, fast read-only mail digesting, and a unified group + 1-on-1 + email schedule workflow**.
 
 ## What This Refinement Improves Over Upstream
 
-| Area | Standard Static Digest Output | WeChat Newsstand (Refinement) |
+| Area | Standard Static Digest Output | 海马体居委会 / WeChat Newsstand (v1.3) |
 | --- | --- | --- |
-| **Reading Surface** | External browser HTML or ultra-tall PNG screenshots | **Persistent MCP App sidebar (`global` + `aux_pane`)** inside Antigravity with instant multi-issue switching |
-| **Visual Language** | Standard newspaper or dark-host styles | **Zero-black calm handwritten UI** (`#F8F9FB` warm canvas, Morandi rose/blue/sage/lavender palette, bundled `Shantell Sans` + `Xiaolai`/`LXGW WenKai`) |
-| **Information Density** | Full transcript drawers, sender leaderboards, already-handled items | **Strict 5-minute read**: strips verbatim evidence/stats bloat and **auto-filters already-replied/resolved items** |
-| **Schedules & 1-on-1 Plans** | Group chat summaries only | **Unified SQLite Schedule & DDL Board**: merges group deadlines + **1-on-1 private chat commitments** (lavender `私聊` pills, keeping private chat out of group digests), countdown alerts, `schedules.md` sync & `.ics` export |
+| **Zero-Chat Sidebar (AGY / DSH / CDX)** | External browser HTML or chat-only tool output | **Native persistent sidebar &amp; side-panel slots in Antigravity (AGY), DeepSeek Harness (DSH), and Codex Desktop (CDX)** — open anytime without sending a chat message, with built-in interactive `指引` |
+| **Visual Language** | Standard newspaper or dark-host styles | **Zero-black calm handwritten UI** (`#F8F9FB` warm canvas, custom hand-drawn hippocampus cloud &amp; envelope SVG logo, Morandi palette, bundled `Shantell Sans` + `Xiaolai`/`LXGW WenKai`) |
+| **Information Density** | Full transcript drawers, sender leaderboards, already-handled items | **Strict 5-minute read**: strips verbatim evidence/stats bloat, **auto-filters already-replied/resolved items**, and merges only real non-spam emails into `今日简报` |
+| **Mail Hub &amp; Zero-Terminal Binding** | None (emails live in separate noisy inboxes) | **Fast parallel read-only IMAP Mail Hub**: filters spam, promos/game sales, newsletters &amp; OTPs (`digest` or `recruit_only` mode), one-click sender blocklist, and GUI mailbox binding with **Windows DPAPI** local encryption (never touches AI chat or Git) |
+| **3-Source Schedule &amp; DDL Board** | Group chat summaries only | **Unified SQLite Schedule Board**: merges **group** (blue) + **1-on-1 private chat** (lavender `私聊`) + **email** (mint-teal `邮件` interviews/tests/offers/events) deadlines with countdown alerts, `schedules.md` sync &amp; `.ics` export |
 
 ---
 
-## Weekly Digest View
+## Mail Hub & Weekly Digest Views
+
+Switch between **`今日简报`** (which merges high-signal email highlights right below your action items) and the dedicated **`邮件`** hub to filter by category, promote hits to schedules, or permanently block noisy senders:
 
 <p align="center">
-  <img src="./docs/assets/preview-weekly.png" alt="WeChat Newsstand Weekly View Preview" width="100%" />
+  <img src="./docs/assets/preview-mail.png" alt="海马体居委会 Mail Hub Preview" width="100%" />
+</p>
+
+<p align="center">
+  <img src="./docs/assets/preview-weekly.png" alt="海马体居委会 Weekly View Preview" width="100%" />
 </p>
 
 ---
@@ -66,39 +74,41 @@
 > [!IMPORTANT]
 > **Pre-Setup Checklist (Complete First — Otherwise the Sidebar Opens Empty or Misses Private Plans)**
 >
-> This plugin is strictly a **read-only UI & schedule-board layer** (zero WeChat decryption/protocol code). To get the full automated experience, complete these steps:
+> This plugin is strictly a **read-only UI, mail-digest & schedule-board layer** (zero WeChat decryption/protocol code). You can **start with just the Mail Hub in 1 minute** (no WeChat setup required), or complete all steps below for the full 3-source automated hub:
 > - [ ] **1. Runtime**: Install **Node.js >= 22.5** (`node -v` to verify) + **Antigravity** desktop (or another host supporting MCP Apps `SEP-1865`)
-> - [ ] **2. Upstream read-only digest setup (required for live group reports)**: Follow [`Andrew-liu/wechat-summary`](https://github.com/Andrew-liu/wechat-summary) to set up your local read-only environment (Python deps + your **list of watched group chats**; you may need to restart/re-login PC WeChat once only during initial setup, major WeChat upgrades, or account switches)
-> - [ ] **3. First `report.json` generated**: Confirm at least one `report.json` exists under `~/Documents/wechat-summary/` (or your custom `WECHAT_SUMMARY_ROOT`)
-> - [ ] **4. 1-on-1 appointment detection (strongly recommended)**: Configure `WECHAT_DECRYPT_DIR` (default `~/.wechat-report/wechat-decrypt`) and Python so private-chat meetups/PRs/deadlines are detected and merged onto the right board (group digests and manual schedules still work without it)
-> - [ ] **5. Scheduled auto-runs (strongly recommended)**: After installing, configure daily/weekly schedules via [`examples/automations/`](./examples/automations/) or `/schedule` with your own group names and timezone for hands-free nightly updates
-> - [ ] **6. Instant refresh on open**: **Every time you open the panel, it automatically syncs** newly generated/updated `report.json` files and schedules locally (zero LLM cost). To immediately pull brand-new WeChat messages and re-scan 1-on-1 plans, click **`出日报`** / **`出周报`** in the top-right bar!
+> - [ ] **2. Bind mailboxes in 1 minute (recommended first step, no terminal)**: Open the panel → click **`指引`** or **`邮箱设置`** → pick your provider preset and paste an IMAP authorization/app password (encrypted locally via Windows DPAPI, or `MAIL_WATCH_SECRET_<ID>` on macOS/Linux)
+> - [ ] **3. Upstream read-only WeChat digest setup (required for live group reports)**: Follow [`Andrew-liu/wechat-summary`](https://github.com/Andrew-liu/wechat-summary) to set up your local read-only environment (Python deps + your **list of watched group chats**; you may need to restart/re-login PC WeChat once only during initial setup, major WeChat upgrades, or account switches)
+> - [ ] **4. First `report.json` generated**: Confirm at least one `report.json` exists under `~/Documents/wechat-summary/` (or your custom `WECHAT_SUMMARY_ROOT`)
+> - [ ] **5. 1-on-1 appointment detection (optional)**: Configure `WECHAT_DECRYPT_DIR` (default `~/.wechat-report/wechat-decrypt`) and Python so private-chat meetups/PRs/deadlines are detected and merged onto the right board
+> - [ ] **6. Scheduled auto-runs & instant refresh**: Configure daily/weekly schedules via [`examples/automations/`](./examples/automations/) or `/schedule`. **Every time you open the panel, it automatically syncs** newly generated `report.json` files locally; click **`查邮件`** for instant parallel IMAP checks or **`出日报` / `出周报`** for an immediate WeChat refresh!
 >
 > *Just want to try the UI first? Open the **[Live Interactive Demo](https://guaibei.github.io/wechat-newsstand/)**—zero pre-setup needed.*
 
 ### Prerequisites
+- **Desktop OS** (Windows / macOS / Linux; no mobile app currently)
 - **Node.js >= 22.5** (uses built-in `node:sqlite`)
-- **Antigravity** (or any host supporting MCP Apps `SEP-1865`)
+- **Supported Desktop Hosts (all support zero-chat persistent sidebars)**:
+  - **Antigravity (AGY)**: Left sidebar + right `aux_pane` (`com.google.antigravity/ui`)
+  - **DeepSeek Harness (DSH)**: Left global panel (`sidebar.panellist`) + right dockable tab (`sidebarRightTabs`) via native Cordis plugin (`0.2.2-rc.1+` & `0.3.x`)
+  - **OpenAI Codex Desktop (CDX)**: Left sidebar pin (`More` / `Customize sidebar`) + right thread side-panel `+` tab (`_meta["openai/ui"]`)
 - *(Optional)* Local read-only report generator such as [`Andrew-liu/wechat-summary`](https://github.com/Andrew-liu/wechat-summary)
 
-### One-Command Local Install
+### One-Command Install (AGY / DSH / CDX)
 
 ```bash
 git clone https://github.com/guaibei/wechat-newsstand.git
 cd wechat-newsstand
 ```
 
-- **Windows (PowerShell)**: `.\scripts\install.ps1`
-- **macOS / Linux**: `bash ./scripts/install.sh`
-
-Then open Antigravity → **Plugins** → enable **`wechat-newsstand`**, and click **「海马体居委会」** in the left sidebar.
+- **Antigravity (AGY)**: `.\scripts\install.ps1` (Win) or `bash ./scripts/install.sh` (macOS/Linux) → enable `wechat-newsstand` in **Plugins**.
+- **DeepSeek Harness (DSH)**: `.\scripts\install-dsh.ps1` (Win) or `bash ./scripts/install-dsh.sh` (macOS/Linux) — or add the local folder path in DSH **Plugins → Add plugin**.
+- **OpenAI Codex Desktop (CDX)**: `.\scripts\install-codex.ps1` (Win) or `bash ./scripts/install-codex.sh` (macOS/Linux) — or `codex plugin marketplace add guaibei/wechat-newsstand --ref main && codex plugin add wechat-newsstand@wechat-newsstand-marketplace` → Pin **海马体居委会** under left sidebar **More / Customize sidebar** or open from any thread's side-panel **`+`** menu.
 
 ### Build from Source
 
 ```bash
 npm install
-npm run build:ui     # Build single-file MCP App bundle (dist/app.html)
-npm run build:demo   # Build standalone GitHub Pages demo (docs/index.html)
+npm run build        # Rebuilds dist/app.html + docs/index.html + dist/server.mjs + lib/index.js + lib/client.js
 ```
 
 ---
@@ -115,7 +125,7 @@ npm run build:demo   # Build standalone GitHub Pages demo (docs/index.html)
 | `WECHAT_NEWSSTAND_MAIL_CONFIG` | `~/.intern-mail-watch/mailboxes.json` | Optional local mailbox & filter config (never committed to Git) |
 | `WECHAT_NEWSSTAND_PYTHON` | Auto-detected real Python (skips WindowsApps stub) | Optional Python binary for `check_mail.py` |
 
-### Default Settings & 3-Minute Mail Hub Setup (v1.2.1)
+### Default Settings & 3-Minute Mail Hub Setup
 
 Click **`指引`** in the top bar anytime to open the interactive in-app setup tutorial and live readiness checklist (also shown automatically on first run).
 
@@ -239,13 +249,15 @@ Or create a schedule directly in Antigravity with `/schedule`. Important notes:
 | `sync_reports_and_schedules` | Model | Scan new `report.json` digests and deduplicate deadlines into SQLite + `schedules.md` |
 | `manage_schedule` | Model | Query, add, update, toggle, or delete schedules & deadlines |
 | `get_private_chats` | Model | Read-only 1-on-1 private chat scan inside a date window (excludes groups/official accounts) |
-| `ui_*` | App internal | In-panel issue switching, toggles, CRUD edits, and `.ics` export |
+| `check_mail_watch` | Model | Fast parallel read-only IMAP check across bound mailboxes (never marks read, sends, or deletes; never exposes auth codes) |
+| `manage_mail_hub` | Model | Query/handle/ignore mail hits, promote hits to schedules, and manage permanent sender/domain blocklists |
+| `ui_*` | App internal | In-panel issue switching, toggles, CRUD edits, mail triage, zero-terminal DPAPI mailbox binding, and `.ics` export |
 
 ---
 
 ## Privacy & Compliance
 
-This repository is strictly a **local read-only reader, schedule ledger, and MCP App UI**. It does **not** interact with any WeChat protocol, does **not** inject into or automate the WeChat client, and ships **zero** key-extraction or decryption tools. All reports and schedules stay 100% on your local machine.
+This repository is strictly a **local read-only reader, mail-digest watcher, schedule ledger, and MCP App UI**. It does **not** interact with any WeChat protocol, does **not** inject into or automate the WeChat client, and ships **zero** key-extraction or decryption tools. IMAP mail checks are strictly read-only (`BODY.PEEK[]` / `readonly=True`)—never marking read, sending, or deleting mail—and mailbox secrets stay local in Windows DPAPI `.dpapi` files or user environment variables, never passing through the AI model or Git. All reports, mail hits, and schedules stay 100% on your local machine.
 
 ---
 

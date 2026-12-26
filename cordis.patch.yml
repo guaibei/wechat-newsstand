@@ -1,0 +1,4 @@
+- insert:
+    - id: wechat-newsstand
+      name: wechat-newsstand
+      disabled: !!js "[...ctx.loader.entries()].some((e) => e.options.name === 'wechat-newsstand' && e.options.id !== 'wechat-newsstand' && !e.disabled)"

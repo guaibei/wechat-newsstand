@@ -1,18 +1,18 @@
 <div align="center">
-  <img src="./assets/logo.svg" width="84" height="84" alt="WeChat Newsstand Logo" />
+  <img src="./assets/logo.svg" width="84" height="84" alt="海马体居委会 · WeChat Newsstand Logo" />
   <h1>海马体居委会 · WeChat Newsstand</h1>
   <p>
-    <strong>基于 <a href="https://github.com/Andrew-liu/wechat-summary">Andrew-liu/wechat-summary</a> 生态深度优化改良的常驻侧栏前端与日程工作流（MCP App）</strong>
+    <strong>基于 <a href="https://github.com/Andrew-liu/wechat-summary">Andrew-liu/wechat-summary</a> 生态深度优化改良的统一 AI 信息中转台与常驻侧栏（已适配 AGY · DSH · CDX）</strong>
   </p>
   <p>
-    把 999+ 微信群消息与 1 对 1 私聊约定，折叠成一张 5 分钟读完的极简手写风早报与日程看板 · 零黑底护眼 · 群聊 &amp; 私聊双源抓日程 · 一键导出 <code>.ics</code>
+    把 999+ 微信群消息、1 对 1 私聊约定与多邮箱重要邮件，折叠成一张 5 分钟读完的极简手写风早报与三源日程看板 · 零黑底护眼 · 自动去广告邮件归并 · 免终端 DPAPI 加密绑邮箱 · 不用发对话，侧栏常驻位直接看 · 一键导出 <code>.ics</code>
   </p>
   <p>
     <a href="https://guaibei.github.io/wechat-newsstand/"><strong>✨ 在线交互体验 Demo</strong></a>
     &nbsp;·&nbsp;
     <a href="./README_EN.md">English</a>
     &nbsp;·&nbsp;
-    <a href="#快速安装">快速安装</a>
+    <a href="#快速安装">快速安装（AGY / DSH / CDX）</a>
     &nbsp;·&nbsp;
     <a href="#使用说明书从零跑通">使用说明书</a>
     &nbsp;·&nbsp;
@@ -21,6 +21,7 @@
     <a href="#隐私与合规声明">隐私与合规</a>
   </p>
   <p>
+    <img src="https://img.shields.io/badge/Hosts-AGY_%7C_DSH_%7C_CDX-2E7D70?style=flat-square" alt="AGY | DSH | CDX" />
     <img src="https://img.shields.io/badge/MCP_App-SEP--1865-4E86B5?style=flat-square" alt="MCP App" />
     <img src="https://img.shields.io/badge/Node-%3E%3D22.5-4C9A6E?style=flat-square" alt="Node >=22.5" />
     <img src="https://img.shields.io/badge/License-MIT-C97A84?style=flat-square" alt="MIT License" />
@@ -32,62 +33,71 @@
 
 <p align="center">
   <a href="https://guaibei.github.io/wechat-newsstand/">
-    <img src="./docs/assets/preview-daily.png" alt="WeChat Newsstand 日报与日程看板预览" width="100%" />
+    <img src="./docs/assets/preview-daily.png" alt="海马体居委会（WeChat Newsstand）日报、邮件要点与三源日程看板预览" width="100%" />
   </a>
 </p>
 
-> 💡 **先玩再装**：点击上方图片或访问 **[在线交互 Demo](https://guaibei.github.io/wechat-newsstand/)**，无需安装环境即可直接在浏览器体验手写风早报切换、按群筛选、勾选日程与导出 `.ics` 日历。
+> 💡 **先玩再装**：点击上方图片或访问 **[在线交互 Demo](https://guaibei.github.io/wechat-newsstand/)**，无需安装环境即可直接在浏览器体验手写风早报切换、去广告**邮件中转台**、可视化**邮箱设置**与**默认设置指引**、群/私聊/邮件三源日程勾选及导出 `.ics` 日历。
 
 ---
 
-> 🤝 **项目定位与致谢说明**：本项目是站在优秀开源项目 **[`Andrew-liu/wechat-summary`](https://github.com/Andrew-liu/wechat-summary)**（本地只读微信日报生成底座）与 **[`WeinanHu/wechat-decrypt`](https://github.com/WeinanHu/wechat-decrypt)**（本地只读库生态）肩膀上的**体验优化改良版 / 伴生常驻侧栏前端**，视觉手写风格灵感致敬 Lauren Tan ([`@poteto`](https://github.com/poteto))。底层数据提取完全复用上游，本仓库聚焦于**常驻 AI 侧栏阅读体验、5 分钟信息减法与群/私聊统一日程闭环**。
+> 🤝 **项目定位与致谢说明**：本项目是站在优秀开源项目 **[`Andrew-liu/wechat-summary`](https://github.com/Andrew-liu/wechat-summary)**（本地只读微信日报生成底座）与 **[`WeinanHu/wechat-decrypt`](https://github.com/WeinanHu/wechat-decrypt)**（本地只读库生态）肩膀上的**体验优化改良版 / 伴生统一 AI 信息中转台**，视觉手写风格灵感致敬 Lauren Tan ([`@poteto`](https://github.com/poteto))。底层微信数据提取完全复用上游，本仓库聚焦于**常驻 AI 侧栏阅读体验、5 分钟信息减法、高速只读邮件摘要归并，以及群聊 + 1 对 1 私聊 + 邮箱三源统一日程闭环**。
 
 ## 相比上游原版，做了哪些优化改良？
 
-在使用 `wechat-summary` 跑通本地只读微信总结后，日常高频阅读时仍有几个痛点：**本地 HTML 无法在 AI 侧栏直接打开、超长 PNG 缩成细条看不清、暗黑配色和原话抽屉阅读负担重、以及 1 对 1 私聊里约好的见面/DDL 没有统一收口。**
+在使用 `wechat-summary` 跑通本地只读微信总结后，日常高频阅读时仍有几个痛点：**本地 HTML 无法在 AI 侧栏直接打开、超长 PNG 缩成细条看不清、暗黑配色和原话抽屉阅读负担重、1 对 1 私聊里约好的见面/DDL 没有统一收口，以及散落在学校/求职/个人多邮箱里的面试、笔试和教务通知总被广告特卖淹没。**
 
-因此本项目在保留上游零封号、纯本地只读底座的前提下，做了以下 4 项定向优化改良：
+因此本项目在保留上游零封号、纯本地只读底座的前提下，做了以下 5 项定向优化改良：
 
-| 维度 | 传统静态日报输出 | 本改良版（WeChat Newsstand） |
+| 维度 | 传统静态日报输出 | 本改良版（海马体居委会 · v1.3） |
 | --- | --- | --- |
-| **阅读入口** | 需切外部浏览器看本地 HTML，或看超长竖图 | **原生常驻 Antigravity 左侧栏 / 右侧分屏（MCP App, SEP-1865）**，历期日报/周报一键切换 |
-| **视觉审美** | 偏传统长报或跟随暗黑主题 | **全站零黑底温和手写风**（`#F8F9FB` 浅白画布 + 莫兰迪语义色 + 内联 `Shantell Sans` 与 `Xiaolai`/`LXGW WenKai` 中文手写体，灵感致敬 `@poteto`） |
-| **信息密度** | 含原话证据抽屉、发言统计、已处理事项，易读累 | **严格 5 分钟读完**：砍掉原话抽屉与水群统计，**自动过滤本人已回复/已办结项**，只留核心进展与真正待办 |
-| **日程与私聊** | 仅总结群聊文本，缺少独立日程闭环 | **新增右侧「日程 & 约定」SQLite 看板**：合并群 DDL + **1 对 1 私聊约定**（淡紫 `私聊` 标签区分，私聊不进日报正文），支持临期倒计时、勾选归档、同步 `schedules.md` 与一键导出 `.ics` |
+| **三端常驻入口** | 需切外部浏览器看本地 HTML，或每次发对话唤起 | **原生常驻 AGY / DSH / CDX 三大桌面端**（不用发对话，左侧栏固定入口 + 右侧分屏 Tab 随时点开），内置交互式 **`指引`** 与实时就绪检查清单 |
+| **视觉审美** | 偏传统长报或跟随暗黑主题 | **全站零黑底温和手写风**（`#F8F9FB` 浅白画布 + 全新手绘风海马体脑云与信封 SVG Logo + 莫兰迪语义色 + 内联 `Shantell Sans` 与 `Xiaolai`/`LXGW WenKai` 中文手写体，灵感致敬 `@poteto`） |
+| **信息密度** | 含原话证据抽屉、发言统计、已处理事项，易读累 | **严格 5 分钟读完**：砍掉原话抽屉与水群统计，**自动过滤本人已回复/已办结项**，并将去广告后的重要邮件直接归并展示在 **`今日简报`** |
+| **邮件中转台 & 免终端绑定** | 无（重要邮件散落各邮箱，常被广告/特卖/验证码淹没） | **高速并发只读 IMAP 邮件巡检**：默认 `digest` 全量去广告模式（也可切 `recruit_only` 仅收求职），支持一键拉黑发件人与可视化 **`邮箱设置`** 预设；Windows 授权码经 `stdin` 直走 **DPAPI 本地加密**，绝不经过 AI 对话或 Git |
+| **三源统一日程看板** | 仅总结群聊文本，缺少独立日程闭环 | **新增右侧「日程 & 约定」SQLite 看板**：同屏合并 **群聊 DDL**（蓝）+ **1 对 1 私聊约定**（淡紫 `私聊`，私聊正文不进群日报）+ **邮件提醒**（薄荷绿 `邮件`，面试/笔试/Offer/日程自动入库），支持临期倒计时、勾选归档、同步 `schedules.md` 与一键导出 `.ics` |
 
 ---
 
-## 周报视图与多期归档
+## 邮件中转台与周报视图
 
-支持在左栏自由切换**日报 / 周报**历期归档，周报自动呈现「每日一句话回顾」表格与跨天核心主线，并支持关键词即时搜索与按群筛选：
+中栏可在 **`📰 今日简报`**（自动归并高价值邮件要点）与 **`📬 邮件`** 中转台之间一键切换，支持按分类筛选、一键加入日程与永久拉黑噪声发件人：
 
 <p align="center">
-  <img src="./docs/assets/preview-weekly.png" alt="WeChat Newsstand 周报视图预览" width="100%" />
+  <img src="./docs/assets/preview-mail.png" alt="海马体居委会 邮件中转台预览" width="100%" />
+</p>
+
+同时支持在左栏自由切换**日报 / 周报**历期归档，周报自动呈现「每日一句话回顾」表格与跨天核心主线，并支持关键词即时搜索与按群筛选：
+
+<p align="center">
+  <img src="./docs/assets/preview-weekly.png" alt="海马体居委会 周报视图预览" width="100%" />
 </p>
 
 ---
 
 ## 系统架构（纯本地只读，零协议风险）
 
-本插件本身**不接触任何微信客户端进程，不注入 DLL，不挂机任何非官方协议，仓库内也不包含任何取密钥或解密代码**——它只做三件干净的事：**读标准 `report.json` 渲染手写简报、维护本地 SQLite 日程库、以及可选读取用户本机已解密的只读 SQLite 镜像来提取私聊约定。**
+本插件本身**不接触任何微信客户端进程，不注入 DLL，不挂机任何非官方协议，仓库内也不包含任何取密钥或解密代码**——所有邮件巡检也严格遵循**只读 IMAP**（绝不标已读、不发邮件、不删邮件），只做四件干净的事：**读标准 `report.json` 渲染手写简报、高速并发只读巡检已绑定邮箱、维护本地 SQLite 三源日程库、以及可选读取用户本机已解密的只读 SQLite 镜像来提取私聊约定。**
 
 ```text
-  本地只读微信摘要源（如 wechat-summary 产出的 report.json）
-                          │
-                          ▼
-   ┌────────────────────────────────────────────────────────┐
-   │         wechat-newsstand (Node.js MCP Server)          │
-   │  • 扫描 ~/Documents/wechat-summary/**/report.json      │
-   │  • 内置 node:sqlite 持久化去重日程 + 同步 schedules.md │
-   │  • 可选只读查询 1 对 1 私聊约定 (get_private_chats)    │
-   │  • 提供标准 MCP App 单文件界面 (ui://.../app.html)     │
-   └─────────────────────────┬──────────────────────────────┘
-                             │ JSON-RPC over MCP Apps
-                             ▼
-   ┌────────────────────────────────────────────────────────┐
-   │        Antigravity 左侧栏 / 右侧分屏常驻面板           │
-   │   历期目录  │  5 分钟极简手写日报  │  群+私聊日程看板  │
-   └────────────────────────────────────────────────────────┘
+  本地只读微信摘要源 (report.json)   +   本地只读多邮箱 IMAP (check_mail.py + DPAPI)
+                          │                               │
+                          └───────────────┬───────────────┘
+                                          ▼
+   ┌────────────────────────────────────────────────────────────────────┐
+   │                wechat-newsstand (Node.js MCP Server)               │
+   │  • 扫描 ~/Documents/wechat-summary/**/report.json                  │
+   │  • 并发只读巡检多邮箱，过滤垃圾/广告/特卖/验证码并归并入日报       │
+   │  • 内置 node:sqlite 持久化三源去重日程 + 同步 schedules.md         │
+   │  • 可选只读查询 1 对 1 私聊约定 (get_private_chats)                │
+   │  • 提供标准 MCP App 单文件界面 (ui://.../app.html)                 │
+   └──────────────────────────────────────┬─────────────────────────────┘
+                                          │ JSON-RPC over MCP Apps
+                                          ▼
+   ┌────────────────────────────────────────────────────────────────────┐
+   │           Antigravity / DeepSeek Harness / Codex 常驻侧栏面板      │
+   │  历期目录 │ 5 分钟极简手写日报 / 邮件中转台 │ 群+私聊+邮件日程看板 │
+   └────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
@@ -95,24 +105,28 @@
 ## 快速安装
 
 > [!IMPORTANT]
-> **普通用户使用前必读｜请先完成以下预设置（否则装完侧栏为空或不会自动抓约定）**
+> **普通用户使用前必读｜按需完成预设置（想最快上手可先 1 分钟绑邮箱，接微信日报再配上游）**
 >
-> 本插件是**阅读器 + 日程看板界面层**，不含微信解密或采集代码。想完整跑通「每日自动总结 + 私聊约定识别 + 打开即更新」，请按顺序完成预设置：
+> 本插件是**阅读器 + 邮件中转台 + 三源日程看板界面层**，不含微信解密或采集代码。你可以**先只绑定邮箱 1 分钟开箱体验**，也可以按顺序完整跑通「微信群日报 + 私聊约定 + 多邮箱巡检」三源闭环：
 > - [ ] **1. 安装运行环境**：`Node.js >= 22.5`（终端运行 `node -v` 确认）+ **Antigravity** 桌面端（或其他支持 MCP Apps `SEP-1865` 的宿主）
-> - [ ] **2. 配置上游微信只读底座（必需，接真实群日报）**：先按 [`Andrew-liu/wechat-summary`](https://github.com/Andrew-liu/wechat-summary) 文档完成本地只读环境预设置（含 Python 依赖、配置你的**常用关注群名单**；仅在首次初始化、微信大版本升级或切换账号时，可能需要按上游指引重启/重登一次 PC 微信）
-> - [ ] **3. 跑通首份 `report.json`**：先用上游工具生成至少 1 份日报，确认 `~/Documents/wechat-summary/`（或自定义 `WECHAT_SUMMARY_ROOT`）下已出现 `report.json`
-> - [ ] **4. 配置「1 对 1 约定识别」（强烈推荐）**：如需自动抓取私聊里的约饭/开会/提 PR 等日期约定，请配置本地只读库目录 `WECHAT_DECRYPT_DIR`（默认 `~/.wechat-report/wechat-decrypt`）及对应 Python 环境（详见下方使用说明书；不配也能正常看群日报与手动记日程）
-> - [ ] **5. 配置「定时任务」（强烈推荐）**：安装完成后，在 Antigravity 中参考 [`examples/automations/`](./examples/automations/) 或用 `/schedule` 配好每日/每周定时任务，并改成自己的群名与时区，实现无人值守自动更新
-> - [ ] **6. 了解「打开即更新 / 即时更新」机制**：**每次打开面板时会自动同步一次**本地新生成的 `report.json` 与日程（无需手动导库）；如果想立刻抓取**刚刚收到的新微信消息**并重扫私聊约定，打开面板后点右上角 **`出日报`** / **`出周报`** 即可即时更新一次！
+> - [ ] **2. 1 分钟免终端绑定邮箱（推荐优先）**：安装启用后打开面板，点顶栏 **`指引`** 或 **`邮箱设置`** → 选邮箱预设并填 IMAP 授权码（Windows 自动走本地 DPAPI 加密，macOS/Linux 用环境变量 `MAIL_WATCH_SECRET_<ID>`），即可立刻体验邮件去广告归并与日程入库
+> - [ ] **3. 配置上游微信只读底座（接真实群日报时必需）**：按 [`Andrew-liu/wechat-summary`](https://github.com/Andrew-liu/wechat-summary) 文档完成本地只读环境预设置（含 Python 依赖、配置你的**常用关注群名单**；仅在首次初始化、微信大版本升级或切换账号时，可能需要按上游指引重启/重登一次 PC 微信）
+> - [ ] **4. 跑通首份 `report.json`**：用上游工具生成至少 1 份日报，确认 `~/Documents/wechat-summary/`（或自定义 `WECHAT_SUMMARY_ROOT`）下已出现 `report.json`
+> - [ ] **5. 配置「1 对 1 约定识别」（可选）**：如需自动抓取私聊里的约饭/开会/提 PR 等日期约定，配置本地只读库目录 `WECHAT_DECRYPT_DIR`（默认 `~/.wechat-report/wechat-decrypt`）及对应 Python 环境（不配也能正常看群日报、邮件与手动记日程）
+> - [ ] **6. 配置「定时任务」与了解即时刷新**：安装完成后参考 [`examples/automations/`](./examples/automations/) 或用 `/schedule` 配好每日/每周定时任务；**每次打开面板都会自动同步一次**本地新生成的 `report.json` 与日程，点右上角 **`查邮件`** 可秒级巡检邮箱，点 **`出日报` / `出周报`** 可立刻刷新最新微信消息！
 >
 > *只想先体验界面颜值和交互？直接点开上方 **[在线交互 Demo](https://guaibei.github.io/wechat-newsstand/)**，无需任何预设置。*
 
 ### 环境要求
+- **PC 桌面端**（目前仅面向桌面客户端，暂无手机端）
 - **Node.js >= 22.5**（直接使用 Node 原生内置的 `node:sqlite`，零 C++ 原生编译依赖）
-- **Antigravity**（或任意支持 MCP Apps `SEP-1865` 的客户端）
+- **已适配三大桌面宿主（均支持不用发对话、常驻侧栏直接看）**：
+  - **Antigravity (AGY)**：左侧栏全局入口 + 右侧分屏 `+`（MCP Apps `com.google.antigravity/ui`）
+  - **DeepSeek Harness (DSH)**：左侧全局导航面板 + 右侧可停靠 Tab（原生 Cordis 插件，兼容 `0.2.2-rc.1+` 与 `0.3.x`）
+  - **OpenAI Codex Desktop (CDX)**：左侧栏 `More` / `Customize sidebar` 置顶 + 任意会话右侧分屏 `+` Tab（原生 `_meta["openai/ui"]`）
 - （可选）本地只读微信日报生成流：[`Andrew-liu/wechat-summary`](https://github.com/Andrew-liu/wechat-summary)
 
-### 方式一：一键脚本安装（推荐）
+### 一键安装（按你的桌面端任选）
 
 先克隆仓库：
 
@@ -121,17 +135,21 @@ git clone https://github.com/guaibei/wechat-newsstand.git
 cd wechat-newsstand
 ```
 
-**Windows (PowerShell)：**
-```powershell
-.\scripts\install.ps1
-```
+#### ① Antigravity (AGY)
+- **Windows**：`.\scripts\install.ps1`
+- **macOS / Linux**：`bash ./scripts/install.sh`
+- 打开 Antigravity → **Plugins** 启用 **`wechat-newsstand`（海马体居委会）**，即可在左侧栏或右侧分屏 `+` 点开。
 
-**macOS / Linux：**
-```bash
-bash ./scripts/install.sh
-```
+#### ② DeepSeek Harness (DSH)
+- **Windows**：`.\scripts\install-dsh.ps1`（如桌面端正在运行，建议先从托盘完全退出再装，或直接在 DSH 左侧 **Plugins → Add plugin** 粘贴本仓库绝对路径）
+- **macOS / Linux**：`bash ./scripts/install-dsh.sh`
+- 启用后左侧导航栏自动出现 **`海马体居委会`** 常驻入口（点击免对话直开），会话中也可在右侧分栏添加 Tab。
 
-安装完成后，打开 Antigravity 的 **Plugins** 页面启用 **`wechat-newsstand`（海马体居委会）**，即可在左侧栏或右侧分屏 `+` 菜单中直接点开常驻看板！
+#### ③ OpenAI Codex Desktop (CDX)
+- **Windows**：`.\scripts\install-codex.ps1`（支持 `-Mode plugin` 插件模式或 `-Mode mcp` 直连模式，自动探测 `CODEX_HOME`）
+- **macOS / Linux**：`bash ./scripts/install-codex.sh`
+- 或直接用 CLI 安装：`codex plugin marketplace add guaibei/wechat-newsstand --ref main && codex plugin add wechat-newsstand@wechat-newsstand-marketplace`
+- 重载后在左侧栏 **`More` / `Customize sidebar`** 中将 **`海马体居委会`** **Pin（置顶）**，或点任意会话右侧分栏 **`+`** 直接打开，无需发送对话！
 
 ### 方式二：手动开发与自定义构建
 
@@ -139,8 +157,7 @@ bash ./scripts/install.sh
 
 ```bash
 npm install
-npm run build:ui     # 重新打包 MCP App 单文件 dist/app.html
-npm run build:demo   # 重新打包静态互动预览页 docs/index.html
+npm run build        # 一次重建 dist/app.html + docs/index.html + dist/server.mjs + lib/index.js + lib/client.js
 ```
 
 ---
@@ -151,6 +168,7 @@ npm run build:demo   # 重新打包静态互动预览页 docs/index.html
 
 | 环境变量 | 默认值 | 说明 |
 | --- | --- | --- |
+| `WECHAT_NEWSSTAND_DATA_DIR` | `~/.wechat-newsstand/data` | SQLite 日程/邮件库 `newsstand.db` 与导出 `.ics` 目录（升级插件不丢数据，DSH / CDX 默认共享；AGY 若传 `--data-dir` 则优先用 `--data-dir`） |
 | `WECHAT_SUMMARY_ROOT` | `~/Documents/wechat-summary` | 日报/周报 `report.json` 归档根目录 |
 | `WECHAT_NEWSSTAND_SCHEDULES_MD` | `~/.wechat-report/schedules.md` | 自动同步输出的 Markdown 日程账本路径 |
 | `WECHAT_NEWSSTAND_OWNER` | `我` | 从「与我相关」入库日程时的默认负责人名称 |
@@ -159,7 +177,7 @@ npm run build:demo   # 重新打包静态互动预览页 docs/index.html
 | `WECHAT_NEWSSTAND_MAIL_CONFIG` | `~/.intern-mail-watch/mailboxes.json` | （可选）本地邮箱绑定、巡检频率与屏蔽规则配置文件（纯本地，不入库） |
 | `WECHAT_NEWSSTAND_PYTHON` | 自动探测真实 Python（跳过 WindowsApps 桩） | （可选）运行 `check_mail.py` 的 Python 解释器 |
 
-### v1.2.0 → v1.2.1 默认设置教程（3 分钟从零配通）
+### 默认设置教程（3 分钟从零配通）
 
 首次打开插件可随时点击顶栏 **`指引`** 打开交互式默认设置教程（未绑定邮箱或未接入报告时，首页也会自动提示「首次使用？3 分钟完成默认设置」）。
 
@@ -366,9 +384,10 @@ npm run build:demo   # 重新打包静态互动预览页 docs/index.html
 
 ## 隐私与合规声明
 
-- 本项目**严格定位为本地只读阅读器、日程管理器与 MCP App 界面层**，不包含任何微信协议模拟、客户端注入、自动发消息或密钥提取/破解代码。
-- 所有日报与日程数据仅保存在你的本机目录中，除在线加载开源中文字体（`cdn.jsdelivr.net`，离线时自动降级为系统楷体/无衬线字体）外不向任何第三方发送你的数据。
-- 请务必仅在本人拥有合法权限的个人设备上使用，切勿用于读取他人聊天记录或任何违反法律法规与平台条款的用途。
+- 本项目**严格定位为本地只读阅读器、邮件摘要巡检工具、日程管理器与 MCP App 界面层**，不包含任何微信协议模拟、客户端注入、自动发消息或密钥提取/破解代码。
+- 邮件巡检严格使用**只读 IMAP**（绝不标已读、不发邮件、不删邮件）；邮箱配置与授权码仅存于本机（Windows 走本地 **DPAPI** 加密 `.dpapi` 文件，macOS/Linux 走环境变量），绝不经过 AI 对话、命令行参数或 Git。
+- 所有日报、邮件命中记录与日程数据仅保存在你的本机目录中，除在线加载开源中文字体（`cdn.jsdelivr.net`，离线时自动降级为系统楷体/无衬线字体）外不向任何第三方发送你的数据。
+- 请务必仅在本人拥有合法权限的个人设备上使用，切勿用于读取他人聊天记录或邮箱，或用于任何违反法律法规与平台条款的用途。
 
 ---
 

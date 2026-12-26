@@ -1,0 +1,20 @@
+{
+  "name": "wechat-newsstand-marketplace",
+  "interface": {
+    "displayName": "海马体居委会 · WeChat Newsstand"
+  },
+  "plugins": [
+    {
+      "name": "wechat-newsstand",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "name": "wechat-newsstand",
+  "version": "1.3.0",
+  "description": "统一的本地只读 AI 信息中转台：5 分钟极简微信群日报/周报、并行高速邮件摘要（自动过滤垃圾广告与验证码，支持可视化绑定邮箱与 DPAPI 加密）以及群聊+1对1私聊+邮件三源日程看板与 .ics 导出。",
+  "author": {
+    "name": "guaibei",
+    "url": "https://github.com/guaibei"
+  },
+  "homepage": "https://guaibei.github.io/wechat-newsstand/",
+  "repository": "https://github.com/guaibei/wechat-newsstand",
+  "license": "MIT",
+  "keywords": [
+    "wechat",
+    "newsstand",
+    "briefing",
+    "email",
+    "schedule",
+    "mcp-app"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "海马体居委会",
+    "shortDescription": "5 分钟微信群简报、只读邮件中转台与三源日程看板",
+    "longDescription": "常驻侧栏的本地只读 AI 信息中转台：无需聊天即可直接打开查看 5 分钟极简微信群日报/周报、自动过滤垃圾与广告的实时只读邮件摘要（支持可视化绑定邮箱与本机 DPAPI 加密），以及群聊 + 1对1私聊 + 邮件三源统一日程与 .ics 导出。",
+    "developerName": "guaibei",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://guaibei.github.io/wechat-newsstand/",
+    "logo": "./assets/logo.svg",
+    "composerIcon": "./assets/logo.svg",
+    "brandColor": "#2E7D70",
+    "defaultPrompt": [
+      "打开海马体居委会看板，查看最新简报、待处理邮件和即将到期的安排",
+      "按 5 分钟极简标准生成昨日常用群日报，扫描 1 对 1 私聊约定并巡检已绑定邮箱同步到看板",
+      "帮我检查邮箱里有没有新的面试、笔试或 Offer 邮件，并把时间同步到日程看板"
+    ]
+  }
+}
